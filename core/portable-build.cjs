@@ -1,6 +1,6 @@
 const fs=require('fs'),path=require('path');
 const project=path.resolve(__dirname,'..'),desktop=path.join(project,'desktop');
-const out=path.resolve(process.argv[2]||path.join(project,'release','TeleMusic-0.9.1-win-x64'));
+const out=path.resolve(process.argv[2]||path.join(project,'release','TeleMusic-0.9.2-win-x64'));
 if(fs.existsSync(out))throw Error('Destination already exists; choose a new folder.');
 const copy=(a,b)=>{fs.mkdirSync(path.dirname(b),{recursive:true});fs.cpSync(a,b,{recursive:true});};
 const write=(f,s)=>{fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,s);};

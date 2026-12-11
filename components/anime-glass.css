@@ -1,0 +1,20 @@
+/* Optical glass frame, driven by real audio, not a second canvas. */
+.tm-anime-optics{position:relative;isolation:isolate;width:100%;display:grid;place-items:center;padding:clamp(12px,2vw,26px);flex-shrink:0}
+.tm-anime-optics .tm-immersive-cover{z-index:1;width:min(100%,clamp(100px,calc(100dvh - 405px),340px));}
+.tm-anime-lens{--lens-scale:1;--lens-light:.24;--lens-turn:0deg;position:absolute;inset:8% 2%;display:grid;place-items:center;pointer-events:none;z-index:0}
+.tm-anime-lens i,.tm-anime-lens b{position:absolute;display:block;width:min(96%,400px);aspect-ratio:1;border-radius:31%;transform:rotate(var(--lens-turn)) scale(var(--lens-scale));opacity:var(--lens-light);border:1px solid rgba(255,255,255,.72);background:linear-gradient(146deg,rgba(255,255,255,.16),transparent 38%,rgba(var(--accent-r),var(--accent-g),var(--accent-b),.10) 68%,rgba(255,255,255,.22));box-shadow:inset 1px 1px 2px #ffffff55,0 16px 40px #0003}
+.tm-anime-lens b{width:min(100%,420px);border-radius:33%;transform:rotate(calc(var(--lens-turn) * -1)) scale(var(--lens-scale));opacity:calc(var(--lens-light) * .65);background:transparent;box-shadow:none}
+.tm-anime-focus .tm-immersive-stage{display:flex;align-items:center;justify-content:center;padding:0 24px 12px;overflow:hidden}
+.tm-anime-focus .tm-immersive-left{width:min(100%,540px);max-width:none;align-items:center;min-height:0}
+.tm-anime-focus .tm-anime-optics{width:min(100%,440px);padding:18px}
+.tm-anime-focus .tm-immersive-cover{width:min(100%,clamp(100px,calc(100dvh - 380px),340px))}
+.tm-anime-focus .tm-funk-meta{max-width:440px}
+.tm-anime-focus .tm-immersive-controls{max-width:440px}
+.tm-anime-focus .tm-lyrics-column{display:none!important}
+.tm-anime-glass .tm-immersive-header button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:760px){.tm-anime-optics{padding:10px}.tm-anime-glass .tm-immersive-header{gap:6px}.tm-anime-glass .tm-immersive-header>div:last-child{gap:4px}.tm-anime-glass .tm-immersive-header .glass-button{padding:7px 9px}}
+@media(max-height:560px){.tm-anime-optics{padding:7px}.tm-anime-focus .tm-immersive-controls{margin-top:4px}.tm-anime-focus .tm-transport{margin:4px 0}}
+@media(prefers-reduced-motion:reduce){.tm-anime-lens i,.tm-anime-lens b{transform:none!important}}
+/* Mini-player: preserve room for long titles and avoid heavy additional blur. */
+.tm-mini-player{position:relative;background:radial-gradient(ellipse at 0 15%,rgba(var(--accent-r),var(--accent-g),var(--accent-b),.18),transparent 68%),rgba(18,21,28,.38)}
+.tm-mini-controls button:focus-visible{outline:2px solid #fff;outline-offset:2px}

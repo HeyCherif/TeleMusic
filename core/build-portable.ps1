@@ -1,7 +1,7 @@
 param([string]$Destination)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent;Set-Location -LiteralPath $root
-if(!$Destination){$Destination=Join-Path $root 'release\TeleMusic-0.9.1-win-x64'}
+if(!$Destination){$Destination=Join-Path $root 'release\TeleMusic-0.9.2-win-x64'}
 $Destination=[IO.Path]::GetFullPath($Destination)
 $node=(Get-Command node.exe -ErrorAction Stop).Source
 if(!(Test-Path node_modules\tsx) -or !(Test-Path core\node_modules\vite)){throw 'Run npm ci, then npm ci --prefix core.'}

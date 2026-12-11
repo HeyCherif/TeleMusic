@@ -22,6 +22,8 @@ import {detectVisualizerProfile} from '@/lib/visualizer-profile';
 import {profileSignature} from '@/lib/services/profile-catalog';
 const FunkReactor=dynamic(()=>import('./FunkReactor'),{ssr:false});
 import {useRomaji} from '@/hooks/use-romaji';
+import AnimeLens from './AnimeLens';
+import './anime-glass.css';
 import {formatDuration} from '@/lib/library-utils';
 import { getActiveLyricIndex } from '@/lib/lyrics';
 import type { LyricsDocument, Track } from '@/lib/types';
@@ -71,9 +73,10 @@ export default function ImmersivePlayer({
   const reactor=profile!=='standard'&&profile!=='anime'&&(viewOverride?.id===track.id?viewOverride.reactor:true);
   const toggleReactor=()=>setViewOverride({id:track.id,reactor:!reactor});
   const animeScene=profile==="anime";
-  const showLyrics=!reactor;
+  const animeFocus=animeScene&&viewOverride?.id===track.id&&viewOverride.reactor;
+  const showLyrics=!reactor&&!animeFocus;
   const [romajiEnabled,setRomajiEnabled]=useState(true);
-  const romanized=useRomaji(lyrics,animeScene&&romajiEnabled&&visible);
+  const romanized=useRomaji(lyrics,animeScene&&romajiEnabled&&visible&&showLyrics);
   const displayLyrics=romanized.document;
   const animeInfo=profile==="anime"&&track.catalogProfile?.profile==="anime"&&track.catalogProfileKey===profileSignature(track)?track.catalogProfile:null;
   useEffect(()=>{setViewOverride(null);setOptionsOpen(false);},[track.id]);
@@ -136,10 +139,10 @@ export default function ImmersivePlayer({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
       data-testid="immersive-player"
-      className={"tm-immersive flex flex-col h-full min-h-0 overflow-hidden select-none"+(reactor?" tm-funk-scene":"")+(animeScene?" tm-anime-glass":"")}
+      className={"tm-immersive flex flex-col h-full min-h-0 overflow-hidden select-none"+(reactor?" tm-funk-scene":"")+(animeScene?" tm-anime-glass":"")+(animeFocus?" tm-anime-focus":"")}
     >
       <div aria-hidden="true" className="tm-immersive-art" style={{backgroundImage:"url("+JSON.stringify(track.coverUrl)+")"}} />
-      {visible&&!reactor&&fluid&&!ecoMode&&!reducedMotion&&<div className="tm-fluid-backdrop" aria-hidden="true"><AmllBackdrop album={track.coverUrl} playing={isPlaying}/></div>}
+      {visible&&!reactor&&!animeScene&&fluid&&!ecoMode&&!reducedMotion&&<div className="tm-fluid-backdrop" aria-hidden="true"><AmllBackdrop album={track.coverUrl} playing={isPlaying}/></div>}
       <input
         ref={lrcInputRef}
         type="file"
@@ -176,7 +179,8 @@ export default function ImmersivePlayer({
         </div>
 
         <div className="flex items-center gap-2 relative">
-          {animeScene&&<button type="button" onClick={()=>setRomajiEnabled(v=>!v)} aria-pressed={romajiEnabled} className={"glass-button px-3 py-2 rounded-xl text-xs whitespace-nowrap"+(romajiEnabled?" glass-nav-active":"")}>Romaji</button>}
+          {animeScene&&<button type="button" onClick={()=>setViewOverride({id:track.id,reactor:!animeFocus})} aria-pressed={Boolean(animeFocus)} className="glass-button px-3 py-2 rounded-xl text-xs whitespace-nowrap">{animeFocus?"Paroles":"Visualiseur"}</button>}
+          {animeScene&&!animeFocus&&<button type="button" onClick={()=>setRomajiEnabled(v=>!v)} aria-pressed={romajiEnabled} className={"glass-button px-3 py-2 rounded-xl text-xs whitespace-nowrap"+(romajiEnabled?" glass-nav-active":"")}>Romaji</button>}
           {profile!=='standard'&&!animeScene&&<button type="button" onClick={toggleReactor} aria-pressed={reactor} className="glass-button px-3 py-2 rounded-xl text-xs whitespace-nowrap">{reactor?'Paroles':'Visualiseur'}</button>}
           {/* Offset quick tuner */}
           <div className={!showLyrics||!lyrics?.synced?"hidden":"hidden md:flex items-center gap-1 rounded-xl glass-g1-subtle px-2 py-1 text-[11.5px] text-[#B9C0CA]"}>
@@ -269,7 +273,8 @@ export default function ImmersivePlayer({
       <div className={"tm-immersive-stage relative z-0 flex-1 min-h-0"+(reactor?" tm-funk-stage":"")}>
         {/* Left Column: Large Album Cover + Metadata */}
         <div className="tm-immersive-left flex flex-col items-start min-w-0">
-          <div key={reactor?"funk-stage-"+track.id:"cover-stage-"+track.id} className={reactor?"tm-funk-artwork-stage":"contents"}>
+          <div key={reactor?"funk-stage-"+track.id:"cover-stage-"+track.id} className={reactor?"tm-funk-artwork-stage":animeScene?"tm-anime-optics":"contents"}>
+          {animeScene&&visible&&<AnimeLens key={"lens-"+track.id} playing={isPlaying} staticMode={ecoMode||Boolean(reducedMotion)} readSpectrum={readSpectrum}/>}
           {reactor&&visible&&<FunkReactor key={"reactor-"+track.id} profile={profile} playing={isPlaying} staticMode={ecoMode||Boolean(reducedMotion)} readSpectrum={readSpectrum}/>}
           <motion.div
             key={"artwork-"+track.id}

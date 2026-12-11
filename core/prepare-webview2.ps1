@@ -10,8 +10,12 @@ try{
  Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $work 'sdk')
  $sdk=Join-Path $work 'sdk'
  foreach($name in @('Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll')){
-  $src=Join-Path $sdk "lib\net45\$name"
-  if(!(Test-Path $src)){throw "SDK missing $name"}
+   $src=$null
+  foreach($framework in @("net462","net45","net47","net48")){
+   $candidate=Join-Path $sdk "lib\$framework\$name"
+   if(Test-Path $candidate){$src=$candidate;break}
+  }
+  if(!$src){throw "SDK missing compatible .NET Framework assembly $name"}
   Copy-Item -LiteralPath $src -Destination (Join-Path $root "desktop\$name") -Force
  }
  Copy-Item -LiteralPath (Join-Path $sdk 'runtimes\win-x64\native\WebView2Loader.dll') -Destination (Join-Path $root 'desktop\WebView2Loader.dll') -Force
