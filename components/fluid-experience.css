@@ -21,3 +21,112 @@ html[data-tm-motion=off] .tm-page-enter,html[data-eco-mode=true] .tm-page-enter{
 .tm-mini-volume button{height:20px}
 .tm-mini-v094 button:focus-visible,.tm-mini-v094 input:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media(max-width:390px){.tm-mini-v094{gap:8px;padding:8px}.tm-mini-v094 .tm-mini-controls{gap:2px}.tm-mini-v094 .tm-mini-cover{width:80px}}
+
+/* TeleMusic edge-to-edge + continuity v095 */
+html:has(.tm-titlebar),html:has(.tm-titlebar) body,html:has(.tm-titlebar) #root{margin:0;padding:0;width:100%;height:100%;overflow:hidden}
+.tm-app:has(.tm-titlebar) .tm-window-frame{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+#tm-native-edge{display:none!important}
+.tm-app:has(.tm-titlebar) .tm-titlebar{background:linear-gradient(110deg,rgba(var(--accent-r),var(--accent-g),var(--accent-b),.065),rgba(255,255,255,.018) 55%,transparent);border-bottom:1px solid rgba(255,255,255,.065)}
+:root{--tm-motion-ease:cubic-bezier(.22,1,.36,1)}
+@keyframes tm-continuity-enter{from{opacity:0;transform:translate3d(0,8px,0) scale(.994)}to{opacity:1;transform:none}}
+@keyframes tm-immersive-arrive{from{opacity:0;transform:translate3d(0,7px,0) scale(.99)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-page-enter{animation:tm-continuity-enter 300ms var(--tm-motion-ease) both}
+html[data-tm-motion=full]:not([data-eco-mode=true]):not([data-tm-player-transition=true]) .tm-immersive-header{animation:tm-immersive-arrive 340ms var(--tm-motion-ease) both}
+html[data-tm-motion=full]:not([data-eco-mode=true]) :is(.tm-window-actions button,.tm-mini-controls button,.tm-dock-actions button,.tm-dock-transport button,.glass-button){transition:transform 170ms var(--tm-motion-ease),background-color 190ms ease,color 190ms ease,border-color 190ms ease,opacity 190ms ease}
+html[data-tm-motion=full]:not([data-eco-mode=true]) :is(.tm-window-actions button,.tm-mini-controls button,.tm-dock-actions button,.tm-dock-transport button,.glass-button):active{transform:scale(.94)}
+html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-smart-card{transition:transform 250ms var(--tm-motion-ease),background-color 220ms ease,border-color 220ms ease}
+html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-smart-card:hover{transform:translateY(-2px)}
+html[data-tm-motion=full]:not([data-eco-mode=true]) .ambient-backdrop{transition:background-color 500ms ease}
+html[data-tm-motion=soft]:not([data-eco-mode=true]) .tm-page-enter{animation:tm-continuity-enter 140ms ease-out both}
+}
+
+/* TeleMusic Living Glass v096 */
+@property --tm-atmos-accent{syntax:"<color>";inherits:true;initial-value:#835d62}
+@property --tm-atmos-deep{syntax:"<color>";inherits:true;initial-value:#473b4b}
+@property --tm-atmos-cool{syntax:"<color>";inherits:true;initial-value:#34445c}
+.tm-living-glass{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;--tm-energy:0;--tm-atmos-accent:rgb(var(--accent-r),var(--accent-g),var(--accent-b));--tm-atmos-deep:rgb(var(--accent-deep-r),var(--accent-deep-g),var(--accent-deep-b));--tm-atmos-cool:rgb(var(--accent-cool-r),var(--accent-cool-g),var(--accent-cool-b));opacity:0}
+.tm-living-glass::before,.tm-living-glass::after{content:"";position:absolute;pointer-events:none}
+.tm-living-glass::before{inset:-10%;background:radial-gradient(ellipse 48% 44% at 67% 23%,color-mix(in srgb,var(--tm-atmos-accent) 17%,transparent),transparent 78%),radial-gradient(ellipse 42% 49% at 14% 80%,color-mix(in srgb,var(--tm-atmos-cool) 19%,transparent),transparent 80%);transform-origin:60% 40%}
+.tm-living-glass::after{inset:0;background:radial-gradient(ellipse 50% 35% at 50% 95%,color-mix(in srgb,var(--tm-atmos-accent) 20%,transparent),transparent 85%);opacity:calc(.10 + var(--tm-energy)*.45);transition:opacity 100ms linear}
+@keyframes tm-glass-drift{0%,100%{transform:translate3d(-1%,0,0) scale(1)}50%{transform:translate3d(2%,-1.5%,0) scale(1.025)}}
+@media(prefers-reduced-motion:no-preference){
+html[data-tm-motion=full]:not([data-eco-mode=true]):not([data-tm-theme=oled]) .tm-living-glass[data-enabled=true]{opacity:.8;transition:--tm-atmos-accent 850ms ease,--tm-atmos-deep 850ms ease,--tm-atmos-cool 850ms ease,opacity 300ms ease}
+html[data-tm-motion=full]:not([data-eco-mode=true]):not([data-tm-theme=oled]) .tm-living-glass[data-playing=true]::before{animation:tm-glass-drift 18s ease-in-out infinite}
+.tm-app[data-tm-hidden=true] .tm-living-glass{opacity:0!important}
+html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-lyric-line{transition:opacity 380ms var(--tm-motion-ease),transform 420ms var(--tm-motion-ease),color 300ms ease}
+html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-lyric-line.tm-line-active{transform:translate3d(0,0,0) scale(1.025)}
+html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-lyric-line:not(.tm-line-active){transform:scale(.985)}
+html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-dock-track>button:first-child{transition:transform 220ms var(--tm-motion-ease),box-shadow 250ms ease}
+html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-dock-track>button:first-child:hover{transform:translateY(-1px) scale(1.035)}
+html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-dock-track>button:first-child:active{transform:scale(.96)}
+html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-dock-console .tm-dock-play:hover{transform:scale(1.055)}
+html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-dock-console .tm-dock-play:active{transform:scale(.95)}
+html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-page-enter{animation-duration:280ms}
+html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-page-enter :is(.group.glass-g1,.group.glass-g1-subtle){transition-property:background-color,border-color,transform,opacity;transition-duration:180ms;transition-timing-function:var(--tm-motion-ease)}
+html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-page-enter :is(button.group.glass-g1,button.group.glass-g1-subtle):hover{transform:translateY(-1px)}
+}
+
+/* Smooth palette handoff on the actual atmospheric surface */
+.ambient-backdrop{--tm-atmos-accent:rgb(var(--accent-r),var(--accent-g),var(--accent-b));--tm-atmos-deep:rgb(var(--accent-deep-r),var(--accent-deep-g),var(--accent-deep-b));--tm-atmos-cool:rgb(var(--accent-cool-r),var(--accent-cool-g),var(--accent-cool-b))}
+@media(prefers-reduced-motion:no-preference){
+html[data-tm-motion=full]:not([data-eco-mode=true]):is([data-tm-theme=glass],[data-tm-theme=adaptive]) .ambient-backdrop:not(.ambient-backdrop-immersive){background:radial-gradient(ellipse 78% 62% at 62% 14%,color-mix(in srgb,var(--tm-atmos-accent) 34%,transparent) 0%,color-mix(in srgb,var(--tm-atmos-deep) 16%,transparent) 44%,transparent 76%),radial-gradient(ellipse 64% 58% at 14% 78%,color-mix(in srgb,var(--tm-atmos-deep) 30%,transparent),transparent 68%),radial-gradient(ellipse 56% 52% at 88% 84%,color-mix(in srgb,var(--tm-atmos-cool) 28%,transparent),transparent 70%),linear-gradient(180deg,#13161d,#0e1116 55%,#0c0e13);transition:--tm-atmos-accent 850ms var(--tm-motion-ease),--tm-atmos-deep 850ms var(--tm-motion-ease),--tm-atmos-cool 850ms var(--tm-motion-ease)}
+html[data-tm-motion=full]:not([data-eco-mode=true])[data-tm-theme=adaptive] .ambient-backdrop:not(.ambient-backdrop-immersive){background:radial-gradient(ellipse at 65% 10%,color-mix(in srgb,var(--tm-atmos-accent) 48%,transparent),transparent 66%),radial-gradient(ellipse at 0% 90%,color-mix(in srgb,var(--tm-atmos-deep) 48%,transparent),transparent 75%),#101318}
+}
+
+/* TeleMusic cinematic scene v097 */
+.tm-dock-track>[data-tm-shared-cover],.tm-dock-track>[data-tm-shared-cover]:hover,.tm-dock-track>[data-tm-shared-cover]:active{transform:none!important;scale:1!important;transition:none!important}
+.tm-app .tm-immersive-cover{scale:1!important}
+html[data-tm-player-transition=true] [data-tm-shared-cover],html[data-tm-player-transition=true] [data-tm-shared-cover] *{animation:none!important;transition:none!important}
+html[data-tm-player-transition=true] .tm-page-enter{animation:none!important}
+html[data-tm-player-transition=true] .tm-dock-track>[data-tm-shared-cover]>span{opacity:0!important}
+.tm-app .tm-immersive-stage{grid-template-columns:minmax(240px,.92fr) minmax(0,1.08fr);gap:clamp(24px,4vw,70px);padding:clamp(8px,1.3vh,20px) clamp(24px,4.5vw,76px) 22px;align-items:center}
+.tm-app .tm-immersive-left{width:min(100%,420px);min-height:0;align-items:center}
+.tm-app .tm-immersive-cover{width:min(100%,clamp(112px,calc(100dvh - 365px),390px));border-radius:22px}
+.tm-app .tm-immersive-left .tm-funk-meta,.tm-immersive-left .tm-immersive-controls{max-width:390px}
+.tm-app .tm-immersive-title{font-size:clamp(20px,2.3vw,30px);letter-spacing:-.035em}
+.tm-app .tm-lyrics-column{position:relative;min-width:0;min-height:0;overflow:hidden}
+.tm-app .tm-lyrics-scroll{mask-image:linear-gradient(transparent,#000 12%,#000 86%,transparent)}
+.tm-app .tm-funk-stage{display:flex;gap:0;padding:0 clamp(16px,4vw,64px) 14px}
+.tm-app .tm-funk-stage .tm-immersive-left{width:100%;height:100%;max-width:none}
+.tm-app .tm-funk-artwork-stage{min-height:100px}
+.tm-app .tm-funk-stage .tm-immersive-cover{width:min(48cqh,36cqw,320px);border-radius:22px}
+.tm-app .tm-funk-stage .tm-funk-meta,.tm-funk-stage .tm-immersive-controls{max-width:480px}
+.tm-app .tm-funk-stage .tm-funk-meta{margin-top:8px}
+.tm-app .tm-anime-glass .tm-anime-optics{padding:clamp(8px,1.3vw,18px)}
+.tm-app .tm-anime-glass .tm-immersive-cover{width:min(100%,clamp(105px,calc(100dvh - 405px),360px));border-radius:22px}
+.tm-app .tm-anime-glass .tm-anime-credit{color:rgba(255,255,255,.8);font-size:12px}
+.tm-app .tm-immersive-cover[data-anime-poster=true]{aspect-ratio:3/4;width:min(100%,clamp(90px,calc((100dvh - 400px)*.75),280px))}
+.tm-app .tm-immersive-cover[data-anime-poster=true] img{object-fit:contain!important}
+.tm-app .tm-anime-glass .tm-immersive-art{opacity:.44}
+.tm-app .tm-anime-focus .tm-immersive-stage{display:flex}
+@media(max-width:760px){.tm-app .tm-immersive-stage{grid-template-columns:minmax(112px,.82fr) minmax(0,1.18fr);gap:14px;padding:8px 16px 12px}.tm-app .tm-immersive-left{max-width:220px}.tm-app .tm-funk-stage .tm-immersive-left,.tm-anime-focus .tm-immersive-left{max-width:none}.tm-app .tm-immersive-title{font-size:18px}}
+@media(max-height:590px){.tm-app .tm-immersive-header{padding-top:8px;padding-bottom:4px}.tm-app .tm-immersive-controls{margin-top:6px}.tm-app .tm-transport{margin:3px 0 5px}.tm-app .tm-transport .tm-play{width:44px;height:44px}.tm-app .tm-transport button{width:36px;height:36px}}
+
+/* Single visible artwork, no competing motion from the renderer. */
+html[data-tm-player-transition=true] .tm-app [data-tm-shared-cover]{visibility:hidden!important;opacity:0!important;animation:none!important;transition:none!important}
+.tm-app [data-tm-shared-cover] .tm-cover-in{animation:none!important;opacity:1!important}
+html[data-tm-player-transition=true] .tm-app .tm-immersive-left>div,html[data-tm-player-transition=true] .tm-app .tm-immersive-stage>div:nth-child(2),html[data-tm-player-transition=true] .tm-app .tm-immersive-header{animation:none!important}
+html[data-tm-player-transition=true] .tm-app .tm-immersive-left .tm-funk-meta,html[data-tm-player-transition=true] .tm-app .tm-immersive-controls{animation:tm-cover-companion 380ms cubic-bezier(.22,1,.36,1) both}
+@keyframes tm-cover-companion{from{opacity:0}to{opacity:1}}
+.tm-amll-player[data-tm-lyrics-ready=false]{visibility:hidden}
+.tm-amll-player[data-tm-lyrics-ready=true]{visibility:visible}
+.tm-app .tm-immersive-stage .tm-lyrics-column{min-height:0}
+@media(prefers-reduced-motion:reduce){html[data-tm-player-transition=true] .tm-app .tm-immersive-left .tm-funk-meta,html[data-tm-player-transition=true] .tm-app .tm-immersive-controls{animation:none!important}}
+
+/* TeleMusic motion polish / scene v099: preserve cover flight, no layout choreography. */
+.tm-app .tm-immersive-header,.tm-app .tm-immersive-left .tm-funk-meta,.tm-app .tm-immersive-controls,.tm-app .tm-lyrics-column,.tm-app .tm-dock-inner,.tm-app .tm-dock-console{animation:none!important}
+.tm-app .glass-g2.glass-refraction{animation:none!important}
+html[data-tm-player-transition=true] .tm-app .tm-immersive-left .tm-funk-meta,html[data-tm-player-transition=true] .tm-app .tm-immersive-controls,html[data-tm-player-transition=true] .tm-app .tm-immersive-header,html[data-tm-player-transition=true] .tm-app .tm-lyrics-column{animation:none!important;transition:none!important}
+.tm-app .tm-page-enter[data-tm-returned=true]{animation:none!important}
+.tm-app .tm-anime-glass .tm-anime-optics{padding:12px 12px 38px;isolation:isolate;overflow:visible}
+.tm-app .tm-anime-glass .tm-anime-spectrum{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.tm-app .tm-anime-glass .tm-anime-optics::before{content:"";position:absolute;inset:3% 1% 8%;border-radius:35%;background:radial-gradient(ellipse at 50% 45%,rgba(var(--accent-r),var(--accent-g),var(--accent-b),.22),transparent 72%);pointer-events:none;z-index:-1}
+.tm-app .tm-anime-glass .tm-immersive-cover{z-index:1}
+.tm-app .tm-anime-glass .tm-immersive-art{opacity:.32;filter:blur(48px) saturate(112%)}
+.tm-app .tm-anime-glass .tm-anime-credit{font-weight:500;color:rgba(255,255,255,.78)}
+.tm-app .tm-anime-glass .tm-anime-resolved{padding:6px 10px 10px}
+.tm-app .tm-anime-glass .tm-amll-player{--amll-lyric-player-font-size:clamp(22px,2.7vw,42px)}
+.tm-app .tm-funk-stage .tm-immersive-cover{box-shadow:0 16px 48px #0008,0 0 30px rgba(var(--accent-r),var(--accent-g),var(--accent-b),.10)!important}
+.tm-app .tm-funk-scene .tm-immersive-art{opacity:.28}
+@media(max-height:590px){.tm-app .tm-anime-glass .tm-anime-optics{padding:6px 6px 22px}}

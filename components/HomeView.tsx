@@ -1,5 +1,6 @@
 'use client';
 
+import {tr,useUILanguage} from '@/lib/ui-locale';
 import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
 import SmartMixes from './SmartMixes';
@@ -26,10 +27,10 @@ interface HomeViewProps {
   playlists: Playlist[];
   currentTrackId: string | null;
   isPlaying: boolean;
-  onPlayTrack: (trackId: string, queueIds?: string[]) => void;
+  onPlayTrack: (trackId: string, queueIds?: string[], source?:HTMLElement|null) => void;
   onTogglePlay: () => void;
   onToggleFavorite: (trackId: string) => void;
-  onOpenImmersive: () => void;
+  onOpenImmersive: (source?:HTMLElement|null) => void;
   onOpenSearch: () => void;
   onNavigate: (section: NavSection) => void;
   onTriggerImport: () => void;
@@ -51,6 +52,7 @@ function HomeView({
   onTriggerImport,
   onOpenMobileMenu,
 }: HomeViewProps) {
+ useUILanguage();
   const [heroIdx, setHeroIdx] = useState(0);
   const [heroMenuOpen, setHeroMenuOpen] = useState(false);
 
@@ -80,7 +82,7 @@ function HomeView({
     } else {
       onPlayTrack(
         heroTrack.id,
-        tracks.map((t) => t.id)
+        tracks.map((t) => t.id), null
       );
     }
   };
@@ -93,7 +95,7 @@ function HomeView({
           <button
             type="button"
             onClick={onOpenMobileMenu}
-            aria-label="Ouvrir la navigation"
+            aria-label={tr("Ouvrir la navigation")}
             className="lg:hidden w-10 h-10 rounded-xl glass-g1 flex items-center justify-center text-[#F4F5F7] shrink-0"
           >
             <Menu className="w-[18px] h-[18px]" />
@@ -106,9 +108,7 @@ function HomeView({
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <Search className="w-4 h-4 shrink-0 text-[#8E98A6]" />
-              <span className="truncate">
-                Rechercher un titre, un artiste, un album...
-              </span>
+              <span className="truncate">{tr("Rechercher un titre, un artiste, un album... ")}</span>
             </span>
             <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono text-[#B9C0CA] bg-white/[0.06] border border-white/[0.08] shrink-0">
               Ctrl + K
@@ -118,7 +118,7 @@ function HomeView({
 
         <div className="hidden sm:flex items-center gap-3 shrink-0">
           <span className="text-[12px] text-[#8E98A6]">
-            {localTracks.length ? `${localTracks.length} titres locaux` : "Catalogue démo actif"}
+            {localTracks.length ? `${localTracks.length} titres locaux` : tr("Catalogue démo actif")}
           </span>
           <button
             type="button"
@@ -126,7 +126,7 @@ function HomeView({
             className="glass-button h-10 px-3.5 rounded-xl text-[13px] font-medium text-[#F4F5F7] flex items-center gap-2"
           >
             <FolderPlus className="w-4 h-4 text-[#B9C0CA]" />
-            <span>Importer audio</span>
+            <span>{tr("Importer audio")}</span>
           </button>
         </div>
       </div>
@@ -134,7 +134,7 @@ function HomeView({
       {/* Hero Featured Album Banner (Solstice Planche 03) */}
       {heroTrack && (
         <section
-          aria-label="Album mis en avant"
+          aria-label={tr("Album mis en avant")}
           className="relative rounded-[22px] overflow-hidden border border-white/[0.14] h-[228px] sm:h-[246px] shadow-[0_24px_56px_-18px_rgba(0,0,0,0.68)]"
         >
           <AnimatePresence mode="wait">
@@ -148,7 +148,7 @@ function HomeView({
             >
               <Image
                 src={heroTrack.coverUrl}
-                alt={`Pochette de ${heroTrack.album} par ${heroTrack.artist}`}
+                alt={(tr("Pochette de ")+String(heroTrack.album)+tr(" par ")+String(heroTrack.artist)+tr(""))}
                 fill
                 priority
                 sizes="(max-width: 1280px) 100vw, 1100px"
@@ -177,7 +177,7 @@ function HomeView({
           <div className="relative z-10 h-full flex flex-col justify-between p-5 sm:p-7">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#D8DDE5]/85">
-                {heroTrack.isDemo ? "Nouvel album · Démo" : "Dans votre bibliothèque"}
+                {heroTrack.isDemo ? tr("Nouvel album · Démo") : tr("Dans votre bibliothèque")}
               </span>
             </div>
 
@@ -199,12 +199,12 @@ function HomeView({
                     {isHeroActive && isPlaying ? (
                       <>
                         <Pause className="w-4 h-4 fill-current" />
-                        <span>Pause</span>
+                        <span>{tr("Pause")}</span>
                       </>
                     ) : (
                       <>
                         <Play className="w-4 h-4 fill-current" />
-                        <span>Écouter</span>
+                        <span>{tr("Écouter")}</span>
                       </>
                     )}
                   </button>
@@ -213,7 +213,7 @@ function HomeView({
                     <button
                       type="button"
                       onClick={() => setHeroMenuOpen((prev) => !prev)}
-                      aria-label="Options de l'album"
+                      aria-label={tr("Options de l'album")}
                       aria-expanded={heroMenuOpen}
                       className="glass-button w-11 h-11 rounded-full flex items-center justify-center text-white/90 cursor-pointer"
                     >
@@ -227,14 +227,15 @@ function HomeView({
                           onClick={() => {
                             setHeroMenuOpen(false);
                             if (!isHeroActive) {
-                              onPlayTrack(heroTrack.id);
+                              onPlayTrack(heroTrack.id,undefined,null);
+                            } else {
+                              onOpenImmersive(null);
                             }
-                            onOpenImmersive();
                           }}
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[#F4F5F7] hover:bg-white/10 text-left"
                         >
                           <Mic2 className="w-4 h-4 text-[#B9C0CA]" />
-                          <span>Ouvrir les paroles</span>
+                          <span>{tr("Ouvrir les paroles")}</span>
                         </button>
                         <button
                           type="button"
@@ -253,8 +254,8 @@ function HomeView({
                           />
                           <span>
                             {heroTrack.favorite
-                              ? 'Retirer des favoris'
-                              : 'Ajouter aux favoris'}
+                              ? tr('Retirer des favoris')
+                              : tr('Ajouter aux favoris')}
                           </span>
                         </button>
                       </div>
@@ -267,7 +268,7 @@ function HomeView({
               <div
                 className="flex items-center gap-2 pb-1"
                 role="tablist"
-                aria-label="Sélection d'albums mis en avant"
+                aria-label={tr("Sélection d'albums mis en avant")}
               >
                 {featuredTracks.map((item, idx) => {
                   const selected = idx === heroIdx % featuredTracks.length;
@@ -277,7 +278,7 @@ function HomeView({
                       type="button"
                       role="tab"
                       aria-selected={selected}
-                      aria-label={`Afficher ${item.album}`}
+                      aria-label={(tr("Afficher ")+String(item.album)+tr(""))}
                       onClick={() => {
                         setHeroIdx(idx);
                         setHeroMenuOpen(false);
@@ -303,14 +304,14 @@ function HomeView({
             id="recent-heading"
             className="text-[19px] font-semibold tracking-[-0.015em] text-[#F4F5F7]"
           >
-            {localTracks.length ? "Ajoutés récemment" : "Écoutés récemment"}
+            {localTracks.length ? tr("Ajoutés récemment") : tr("Écoutés récemment")}
           </h2>
           <button
             type="button"
             onClick={() => onNavigate('albums')}
             className="flex items-center gap-1 text-[13px] text-[#B9C0CA] hover:text-white transition-colors cursor-pointer"
           >
-            <span>Tout voir</span>
+            <span>{tr("Tout voir")}</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
@@ -321,20 +322,21 @@ function HomeView({
             return (
               <button
                 key={card.id}
+                data-tm-track-id={card.id}
                 type="button"
-                onClick={() => {
-                  if (isCardActive) {
-                    onTogglePlay();
+                onClick={(e) => {
+                  if (isCardActive && isPlaying) {
+                    onOpenImmersive(e.currentTarget.querySelector<HTMLElement>("[data-tm-home-art]"));
                   } else {
                     onPlayTrack(
                       card.id,
-                      tracks.map((t) => t.id)
+                      tracks.map((t) => t.id), e.currentTarget.querySelector<HTMLElement>("[data-tm-home-art]")
                     );
                   }
                 }}
                 className="group flex flex-col text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 rounded-2xl cursor-pointer"
               >
-                <div
+                <div data-tm-home-art
                   className={`relative aspect-square w-full rounded-[14px] overflow-hidden border transition-all duration-250 bg-[#1B2027] shadow-[0_12px_28px_-12px_rgba(0,0,0,0.65)] ${
                     isCardActive
                       ? 'border-white/35 ring-1 ring-white/20'
@@ -343,7 +345,7 @@ function HomeView({
                 >
                   <Image
                     src={card.coverUrl}
-                    alt={`Pochette ${card.title}`}
+                    alt={(tr("Pochette ")+String(card.title)+tr(""))}
                     fill
                     sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 180px"
                     referrerPolicy="no-referrer"
@@ -389,20 +391,20 @@ function HomeView({
             id="for-you-heading"
             className="text-[19px] font-semibold tracking-[-0.015em] text-[#F4F5F7]"
           >
-            {localTracks.length ? "Vos playlists" : "Pour vous"}
+            {localTracks.length ? tr("Vos playlists") : tr("Pour vous")}
           </h2>
           <button
             type="button"
             onClick={() => onNavigate('playlists')}
             className="flex items-center gap-1 text-[13px] text-[#B9C0CA] hover:text-white transition-colors cursor-pointer"
           >
-            <span>Playlists</span>
+            <span>{tr("Playlists")}</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {playlists.length===0&&<button type="button" onClick={()=>onNavigate("playlists")} className="glass-g1 rounded-2xl p-4 text-left hover:bg-white/10 text-sm">Créer votre première playlist</button>}
+          {playlists.length===0&&<button type="button" onClick={()=>onNavigate("playlists")} className="glass-g1 rounded-2xl p-4 text-left hover:bg-white/10 text-sm">{tr("Créer votre première playlist")}</button>}
           {playlists.slice(0, 3).map((playlist) => {
             const firstId = playlist.trackIds[0];
             const isPlaylistPlaying =
@@ -416,7 +418,7 @@ function HomeView({
                 type="button"
                 onClick={() => {
                   if (firstId) {
-                    onPlayTrack(firstId, playlist.trackIds);
+                    onPlayTrack(firstId, playlist.trackIds,null);
                   }
                 }}
                 className="group glass-g1 rounded-2xl p-3 flex items-center gap-3.5 text-left hover:bg-white/[0.085] hover:border-white/20 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
@@ -470,15 +472,14 @@ function HomeView({
             <h2
               id="local-home-heading"
               className="text-[17px] font-semibold tracking-[-0.01em] text-[#F4F5F7]"
-            >
-              Vos fichiers locaux ({localTracks.length})
+            >{tr("Vos fichiers locaux (")}{localTracks.length})
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('library')}
               className="flex items-center gap-1 text-[13px] text-[#B9C0CA] hover:text-white transition-colors"
             >
-              <span>Ouvrir la bibliothèque</span>
+              <span>{tr("Ouvrir la bibliothèque")}</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -489,13 +490,14 @@ function HomeView({
               return (
                 <button
                   key={track.id}
+                  data-tm-track-id={track.id}
                   type="button"
-                  onClick={() =>
-                    active
-                      ? onTogglePlay()
+                  onClick={(e) =>
+                    active && isPlaying
+                      ? onOpenImmersive(e.currentTarget.querySelector<HTMLElement>("[data-tm-home-art]"))
                       : onPlayTrack(
                           track.id,
-                          localTracks.map((t) => t.id)
+                          localTracks.map((t) => t.id), e.currentTarget.querySelector<HTMLElement>("[data-tm-home-art]")
                         )
                   }
                   className={`glass-g1-subtle rounded-xl p-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
@@ -503,7 +505,7 @@ function HomeView({
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="relative w-10 h-10 rounded-lg overflow-hidden shrink-0 border border-white/10">
+                    <div data-tm-home-art className="relative w-10 h-10 rounded-lg overflow-hidden shrink-0 border border-white/10">
                       <Image
                         src={track.coverUrl}
                         alt={track.title}
@@ -518,8 +520,7 @@ function HomeView({
                         {track.title}
                       </p>
                       <p className="text-[12px] text-[#8E98A6] truncate">
-                        {track.artist} · Local
-                      </p>
+                        {track.artist}{tr(" · Local ")}</p>
                     </div>
                   </div>
                   <span className="text-[12px] tabular-nums text-[#8E98A6] shrink-0">

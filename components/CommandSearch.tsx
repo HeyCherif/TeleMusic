@@ -1,5 +1,6 @@
 'use client';
 
+import {tr,useUILanguage} from '@/lib/ui-locale';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Disc3, ListMusic, Play, Search, X } from 'lucide-react';
@@ -22,6 +23,7 @@ function CommandSearch({
   playlists,
   onPlayTrack,
 }: CommandSearchProps) {
+ useUILanguage();
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -74,7 +76,7 @@ function CommandSearch({
           onClick={handleClose}
           role="dialog"
           aria-modal="true"
-          aria-label="Recherche globale TeleMusic"
+          aria-label={tr("Recherche globale TeleMusic")}
         >
           <motion.div
             initial={{ opacity: 0, y: -12, scale: 0.98 }}
@@ -99,13 +101,13 @@ function CommandSearch({
                     handleClose();
                   }
                 }}
-                placeholder="Rechercher un titre, un artiste, un album ou une playlist..."
+                placeholder={tr("Rechercher un titre, un artiste, un album ou une playlist...")}
                 className="flex-1 bg-transparent text-[15px] text-[#F4F5F7] placeholder:text-[#8E98A6] focus:outline-none"
               />
               <button
                 type="button"
                 onClick={handleClose}
-                aria-label="Fermer la recherche"
+                aria-label={tr("Fermer la recherche")}
                 className="w-8 h-8 rounded-lg flex items-center justify-center text-[#8E98A6] hover:text-white hover:bg-white/10"
               >
                 <X className="w-4 h-4" />
@@ -118,7 +120,7 @@ function CommandSearch({
                 <div>
                   <p className="px-2.5 pb-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-[#8E98A6] flex items-center gap-1.5">
                     <Disc3 className="w-3.5 h-3.5" />
-                    <span>Titres</span>
+                    <span>{tr("Titres")}</span>
                   </p>
                   <div className="flex flex-col gap-0.5">
                     {matchingTracks.map((track) => (
@@ -148,7 +150,7 @@ function CommandSearch({
                             </p>
                             <p className="text-[12px] text-[#8E98A6] truncate">
                               {track.artist} · {track.album}
-                              {track.source === 'local' ? ' · Local' : ' · Démo'}
+                              {track.source === 'local' ? tr(' · Local') : tr(' · Démo')}
                             </p>
                           </div>
                         </div>
@@ -168,7 +170,7 @@ function CommandSearch({
                 <div>
                   <p className="px-2.5 pb-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-[#8E98A6] flex items-center gap-1.5">
                     <ListMusic className="w-3.5 h-3.5" />
-                    <span>Playlists</span>
+                    <span>{tr("Playlists")}</span>
                   </p>
                   <div className="flex flex-col gap-0.5">
                     {matchingPlaylists.map((pl) => (
@@ -199,8 +201,7 @@ function CommandSearch({
                               {pl.name}
                             </p>
                             <p className="text-[12px] text-[#8E98A6] truncate">
-                              {pl.subtitle} · {pl.trackIds.length} titres
-                            </p>
+                              {pl.subtitle} · {pl.trackIds.length}{tr(" titres ")}</p>
                           </div>
                         </div>
                       </button>
@@ -210,8 +211,7 @@ function CommandSearch({
               )}
 
               {matchingTracks.length === 0 && matchingPlaylists.length === 0 && (
-                <p className="py-8 text-center text-[13.5px] text-[#8E98A6]">
-                  Aucun résultat pour « {query} ».
+                <p className="py-8 text-center text-[13.5px] text-[#8E98A6]">{tr("Aucun résultat pour « ")}{query} ».
                 </p>
               )}
             </div>

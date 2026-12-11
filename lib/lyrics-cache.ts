@@ -5,7 +5,9 @@ export function lyricQuality(doc:LyricsDocument|null|undefined):number{
  return doc.synced?2:1;
 }
 export function preferCachedLyrics(previous:LyricsDocument|null|undefined,incoming:LyricsDocument):LyricsDocument{
- return previous&&lyricQuality(previous)>lyricQuality(incoming)?previous:incoming;
+ const best=previous&&lyricQuality(previous)>lyricQuality(incoming)?previous:incoming;
+ const duration=incoming.recordingDurationSec??previous?.recordingDurationSec;
+ return duration&&best.synced?{...best,recordingDurationSec:duration}:best;
 }
 export function romajiCacheMatches(cached:{key:string;lines:string[]}|null,key:string,count:number){
  return !!cached&&cached.key===key&&Array.isArray(cached.lines)&&cached.lines.length===count&&cached.lines.every(l=>typeof l==='string');

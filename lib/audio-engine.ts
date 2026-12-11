@@ -92,6 +92,31 @@ export class TeleMusicAudioEngine {
   private currentObjectUrl: string | null = null;
   private spectrumCtx: AudioContext|null=null;
   private spectrumNode: AnalyserNode|null=null;
+  private reactorDb:Float32Array<ArrayBuffer>|null=null;
+  private rhythmNode:AudioWorkletNode|null=null;
+  private rhythmLoading:Promise<void>|null=null;
+  private rhythmFailed=false;
+  private rhythmModuleReady=false;
+  private rhythmData:number[]|null=null;
+  private rhythmStamp=0;
+  private rhythmUsed=0;
+  private rhythmTimer:ReturnType<typeof setTimeout>|null=null;
+  private disconnectRhythm(){if(this.rhythmTimer!==null)clearTimeout(this.rhythmTimer);this.rhythmTimer=null;if(this.rhythmNode){try{this.mediaNode?.disconnect(this.rhythmNode);}catch{}this.rhythmNode.port.onmessage=null;this.rhythmNode.disconnect();this.rhythmNode.port.close();this.rhythmNode=null;}this.rhythmData=null;}
+  private ensureRhythm(){
+   const ctx=this.spectrumCtx,source=this.mediaNode;if(!ctx||!source||!ctx.audioWorklet||this.rhythmFailed||this.destroyed)return;
+   this.rhythmUsed=performance.now();
+   if(this.rhythmNode)return;
+   if(this.rhythmLoading)return;
+   this.rhythmLoading=(async()=>{try{
+     if(!this.rhythmModuleReady){await ctx.audioWorklet.addModule("/reactor-worklet.js");this.rhythmModuleReady=true;}
+     if(this.destroyed||this.spectrumCtx!==ctx||performance.now()-this.rhythmUsed>800)return;
+     const node=new AudioWorkletNode(ctx,"tm-liquid-rhythm",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
+     node.port.onmessage=e=>{if(Array.isArray(e.data)&&e.data.length===9){this.rhythmData=e.data;this.rhythmStamp=performance.now();}};
+     node.onprocessorerror=()=>{this.rhythmFailed=true;this.disconnectRhythm();};
+     this.rhythmNode=node;source.connect(node);node.connect(ctx.destination);
+     const expire=()=>{if(performance.now()-this.rhythmUsed>750)this.disconnectRhythm();else this.rhythmTimer=setTimeout(expire,500);};this.rhythmTimer=setTimeout(expire,500);
+   }catch{this.rhythmFailed=true;this.disconnectRhythm();}finally{this.rhythmLoading=null;}})();
+  }
   private mediaNode: MediaElementAudioSourceNode|null=null;
   private destroyed=false;
   private soundSettings=DEFAULT_SOUND;
@@ -105,8 +130,8 @@ export class TeleMusicAudioEngine {
   fadeTo(value:number,seconds:number){const p=this.fadeNode?.gain,t=this.spectrumCtx?.currentTime;if(!p||t===undefined){this.setFadeImmediate(value);return;}p.cancelScheduledValues(t);p.setValueAtTime(this.fadeValue,t);this.fadeValue=value;p.linearRampToValueAtTime(value,t+seconds);}
   canFade(){return !!this.fadeNode&&this.spectrumCtx?.state==="running"&&!!this.audioEl&&!this.audioEl.paused&&!this.audioEl.ended;}
   isReady(){return !!this.audioEl&&this.audioEl.readyState>=3;}
-  isEnded(){return !!this.audioEl?.ended;}
-  remaining(){return this.audioEl&&Number.isFinite(this.audioEl.duration)?Math.max(0,this.audioEl.duration-this.audioEl.currentTime):0;}
+  isEnded(){return this.trimEnded||!!this.audioEl?.ended;}
+  remaining(){return this.audioEl&&Number.isFinite(this.audioEl.duration)?Math.max(0,this.localDuration()-this.audioEl.currentTime):0;}
   setTrackGainDb(db:number){this.trackGainDb=Number.isFinite(db)?Math.max(-30,Math.min(4,db)):0;const p=this.levelNode?.gain,t=this.spectrumCtx?.currentTime;if(p&&t!==undefined){p.cancelScheduledValues(t);p.setTargetAtTime(Math.pow(10,this.trackGainDb/20),t,.12);}}
   private applySound(){
     if(!this.spectrumCtx||!this.mediaNode||!this.spectrumNode||!this.levelNode)return;
@@ -144,9 +169,15 @@ export class TeleMusicAudioEngine {
       if(ctx.state==='running')attach();else void ctx.resume().then(attach).catch(()=>undefined);
     }catch{}
   }
-  readSpectrum(bins:Uint8Array<ArrayBuffer>):number{
+  readSpectrum(bins:Uint8Array<ArrayBuffer>,transient=false,rhythm?:Float32Array):number{
+    if(rhythm)rhythm.fill(0);
     if(this.mode!=='local'||!this.isPlaying||!this.spectrumNode||this.spectrumCtx?.state!=='running'){bins.fill(0);return 0;}
-    this.spectrumNode.getByteFrequencyData(bins);
+    if(transient){
+      if(rhythm){this.ensureRhythm();if(this.rhythmData&&performance.now()-this.rhythmStamp<150){rhythm.set(this.rhythmData.slice(0,6));rhythm[6]=1;}}
+      if(!this.reactorDb||this.reactorDb.length!==this.spectrumNode.frequencyBinCount)this.reactorDb=new Float32Array(this.spectrumNode.frequencyBinCount);
+      this.spectrumNode.getFloatFrequencyData(this.reactorDb);
+      for(let i=0;i<bins.length;i++)bins[i]=Math.round(255*Math.max(0,Math.min(1,((this.reactorDb[i]??-Infinity)+80)/76)));
+    }else this.spectrumNode.getByteFrequencyData(bins);
     return this.spectrumCtx.sampleRate/this.spectrumNode.fftSize;
   }
   private mode: 'local' | 'demo' = 'demo';
@@ -159,6 +190,13 @@ export class TeleMusicAudioEngine {
 
   private isPlaying = false;
   private demoDurationSec = 236;
+  private playbackEnd:number|null=null;
+  private trimEnded=false;
+  private endTimer:ReturnType<typeof setInterval>|null=null;
+  private stopEndTimer(){if(this.endTimer!==null)clearInterval(this.endTimer);this.endTimer=null;}
+  private localDuration(){const d=this.audioEl?.duration;const full=Number.isFinite(d)&&d!>0?d!:this.demoDurationSec;return this.playbackEnd===null?full:Math.min(full,this.playbackEnd);}
+  setPlaybackEnd(end:number|null){this.playbackEnd=end!==null&&Number.isFinite(end)&&end>1&&end<this.demoDurationSec?end:null;if(this.mode==="local"&&this.audioEl){this.callbacks.onTimeUpdate(Math.min(this.audioEl.currentTime,this.localDuration()),this.localDuration());this.checkPlaybackEnd();}}
+  private checkPlaybackEnd(){if(!this.isPlaying||this.playbackEnd===null||!this.audioEl||this.audioEl.currentTime<this.playbackEnd-.035)return;this.trimEnded=true;this.isPlaying=false;this.stopEndTimer();this.audioEl.pause();this.audioEl.currentTime=this.playbackEnd;this.callbacks.onTimeUpdate(this.playbackEnd,this.localDuration());this.callbacks.onEnded();}
   private demoCurrentTimeSec = 0;
   private demoLastFrameTs = 0;
   private demoSeed = 1;
@@ -177,15 +215,14 @@ export class TeleMusicAudioEngine {
 
       this.audioEl.addEventListener('timeupdate', () => {
         if (this.mode !== 'local' || !this.audioEl) return;
-        const dur =
-          Number.isFinite(this.audioEl.duration) && this.audioEl.duration > 0
-            ? this.audioEl.duration
-            : this.demoDurationSec;
-        this.callbacks.onTimeUpdate(this.audioEl.currentTime, dur);
+        this.checkPlaybackEnd();
+        if(this.trimEnded)return;
+        this.callbacks.onTimeUpdate(Math.min(this.audioEl.currentTime,this.localDuration()),this.localDuration());
       });
 
       this.audioEl.addEventListener('ended', () => {
-        if (this.mode !== 'local') return;
+        if (this.mode !== 'local'||this.trimEnded) return;
+        this.stopEndTimer();
         this.isPlaying = false;
         this.callbacks.onEnded();
       });
@@ -200,7 +237,7 @@ export class TeleMusicAudioEngine {
 
   loadTrack(track: Track, localBlob?: Blob | null, startAtSec = 0): void {
     this.stopAllEngines();
-    this.demoDurationSec = Math.max(1, track.durationSec);
+    this.demoDurationSec = Math.max(1, track.durationSec);this.playbackEnd=null;this.trimEnded=false;
     this.demoSeed = track.demoSynthSeed ?? 1;
     this.demoChordStep = 0;
 
@@ -235,7 +272,8 @@ export class TeleMusicAudioEngine {
       try {
         this.syncMediaVolume();
         this.prepareSpectrum();
-        await this.audioEl.play();
+        if(this.trimEnded||this.audioEl.currentTime>=this.localDuration()-.05){this.audioEl.currentTime=0;this.trimEnded=false;}
+        await this.audioEl.play();this.stopEndTimer();this.endTimer=setInterval(()=>this.checkPlaybackEnd(),80);
         return !this.destroyed;
       } catch {
         this.isPlaying = false;
@@ -251,7 +289,7 @@ export class TeleMusicAudioEngine {
   }
 
   pause(): void {
-    this.isPlaying = false;
+    this.stopEndTimer();this.isPlaying = false;
     if (this.mode === 'local' && this.audioEl) {
       this.audioEl.pause();
     }
@@ -262,10 +300,11 @@ export class TeleMusicAudioEngine {
   getCurrentTime():number {return this.mode==="local"&&this.audioEl?this.audioEl.currentTime:this.demoCurrentTimeSec;}
 
   seek(timeSec: number): void {
-    const clamped = Math.max(0, Math.min(timeSec, this.demoDurationSec));
+    const clamped = Math.max(0, Math.min(timeSec, this.mode==="local"?this.localDuration():this.demoDurationSec));
+    this.trimEnded=false;
     if (this.mode === 'local' && this.audioEl) {
       this.audioEl.currentTime = clamped;
-      this.callbacks.onTimeUpdate(clamped, this.audioEl.duration || this.demoDurationSec);
+      this.callbacks.onTimeUpdate(clamped, this.localDuration());
     } else {
       this.demoCurrentTimeSec = clamped;
       this.callbacks.onTimeUpdate(clamped, this.demoDurationSec);
@@ -291,6 +330,7 @@ export class TeleMusicAudioEngine {
 
   destroy(): void {
     this.destroyed=true;
+    this.disconnectRhythm();
     this.stopAllEngines();
     this.soundGraph?.dispose();this.soundGraph=null;
     this.mediaNode?.disconnect();this.spectrumNode?.disconnect();this.fadeNode?.disconnect();this.fadeNode=null;
@@ -308,7 +348,7 @@ export class TeleMusicAudioEngine {
   }
 
   private stopAllEngines(): void {
-    this.isPlaying = false;
+    this.stopEndTimer();this.isPlaying = false;
     if (this.audioEl) {
       this.audioEl.pause();
     }

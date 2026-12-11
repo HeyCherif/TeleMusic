@@ -60,8 +60,9 @@ export class SeamlessEngine{
  async play(){this.playing=true;const ok=await this.active.engine.play();if(!ok)this.playing=false;return ok;}
  pause(){this.playing=false;this.clearNext();this.finishOutgoing();this.active.engine.pause();}
  seek(t:number){this.clearNext();this.finishOutgoing();this.active.engine.seek(t);}
+ setPlaybackEnd(id:string,end:number|null){if(this.active.track?.id===id)this.active.engine.setPlaybackEnd(end);}
  getCurrentTime(){return this.active.engine.getCurrentTime();}
- readSpectrum(bins:Uint8Array<ArrayBuffer>){return this.active.engine.readSpectrum(bins);}
+ readSpectrum(bins:Uint8Array<ArrayBuffer>,transient=false,rhythm?:Float32Array){return this.active.engine.readSpectrum(bins,transient,rhythm);}
  setSoundSettings(s?:SoundSettings){this.sound=s??DEFAULT_SOUND;this.active.engine.setSoundSettings(s);}
  setTrackGainDb(db:number){this.gain=db;this.active.engine.setTrackGainDb(db);}
  setVolume(v:number,m:boolean){this.volume=v;this.muted=m;this.active.engine.setVolume(v,m);this.next?.engine.setVolume(v,m);this.outgoing?.engine.setVolume(v,m);}

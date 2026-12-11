@@ -1,0 +1,535 @@
+Accueil|Home|Inicio
+Bibliothèque|Library|Biblioteca
+Playlists|Playlists|Listas
+Artistes|Artists|Artistas
+Albums|Albums|Álbumes
+Titres|Tracks|Canciones
+Importations|Imports|Importaciones
+Statistiques|Statistics|Estadísticas
+Paramètres|Settings|Ajustes
+Navigation principale|Main navigation|Navegación principal
+Fermer le menu|Close menu|Cerrar menú
+Langue de l’interface|Interface language|Idioma de la interfaz
+Langue|Language|Idioma
+Choisissez votre langue. Les titres et les paroles ne sont pas modifiés.|Choose your language. Track titles and lyrics are unchanged.|Elige tu idioma. Los títulos y las letras no se modifican.
+Afficher mon activité sur Discord|Show my activity on Discord|Mostrar mi actividad en Discord
+Afficher le titre et l’artiste en cours d’écoute dans Discord. Aucun fichier audio ni historique partagé.|Show the current track and artist in Discord. No audio files or listening history are shared.|Muestra la canción y el artista actuales en Discord. No se comparten archivos de audio ni historial.
+Discord Desktop requis.|Discord Desktop required.|Se requiere Discord Desktop.
+Désactivé|Disabled|Desactivado
+Activé|Enabled|Activado
+En attente de lecture|Waiting for playback|Esperando reproducción
+Connecté à Discord|Connected to Discord|Conectado a Discord
+Discord indisponible|Discord unavailable|Discord no disponible
+En attente|Waiting|En espera
+Personnalisation|Personalization|Personalización
+Votre musique, votre ambiance. Aperçu immédiat.|Your music, your atmosphere. Instant preview.|Tu música, tu ambiente. Vista previa instantánea.
+Réinitialiser|Reset|Restablecer
+Réinitialiser l'apparence|Reset appearance|Restablecer apariencia
+Thème|Theme|Tema
+Intensité du verre|Glass intensity|Intensidad del cristal
+Moins de flou pour un PC modeste. Le mode Eco reste prioritaire.|Less blur for modest PCs. Eco mode takes priority.|Menos desenfoque para equipos modestos. El modo Eco tiene prioridad.
+Animations|Animations|Animaciones
+Complètes|Full|Completas
+Légères|Light|Ligeras
+Désactivées|Disabled|Desactivadas
+Le réglage léger réduit les visualisations et les fonds animés. Les paroles restent disponibles.|Light mode reduces visualizers and animated backgrounds. Lyrics remain available.|El modo ligero reduce las visualizaciones y fondos animados. Las letras siguen disponibles.
+Signature originale|Signature look|Estilo original
+Bleu nuit profond|Deep midnight blue|Azul noche profundo
+Verre froid et diffus|Cool frosted glass|Cristal frío y difuso
+Noir et contraste|Black and contrast|Negro y contraste
+Ambiance de la pochette|Artwork atmosphere|Ambiente de la portada
+Photo :|Photo:|Foto:
+Ouvrir la navigation|Open navigation|Abrir navegación
+Menu|Menu|Menú
+VOTRE COLLECTION|YOUR COLLECTION|TU COLECCIÓN
+Nouvelle playlist|New playlist|Nueva lista
+Toutes les collections|All collections|Todas las colecciones
+Écouter|Listen|Escuchar
+Ajouter des titres|Add tracks|Añadir canciones
+Modifier la playlist|Edit playlist|Editar lista
+Supprimer la playlist|Delete playlist|Eliminar lista
+Albums et singles|Albums and singles|Álbumes y sencillos
+Tous les titres|All tracks|Todas las canciones
+Rechercher dans la collection|Search collection|Buscar en la colección
+Mélanger|Shuffle|Aleatorio
+M?langer|Shuffle|Aleatorio
+Aucun résultat|No results|Sin resultados
+Aucun r?sultat|No results|Sin resultados
+Cette playlist est vide|This playlist is empty|Esta lista está vacía
+Ajoutez les morceaux que vous aimez.|Add the tracks you love.|Añade las canciones que te gustan.
+Choisir des titres|Choose tracks|Elegir canciones
+collections|collections|colecciones
+Trier les collections|Sort collections|Ordenar colecciones
+A ? Z|A to Z|A a Z
+A → Z|A to Z|A a Z
+Nombre de titres|Track count|Número de canciones
+Rechercher une collection|Search collections|Buscar colección
+· Démo|· Demo|· Demo
+Vos playlists commencent ici|Your playlists start here|Tus listas empiezan aquí
+Créer une playlist|Create a playlist|Crear una lista
+Supprimer la playlist ?|Delete playlist?|¿Eliminar la lista?
+Nom|Name|Nombre
+Description|Description|Descripción
+Rechercher des titres|Search tracks|Buscar canciones
+Titre, artiste ou album|Track, artist or album|Canción, artista o álbum
+sélectionné(s)|selected|seleccionadas
+Tout sélectionner|Select all|Seleccionar todo
+Vider|Clear|Vaciar
+Aucun titre disponible.|No tracks available.|No hay canciones disponibles.
+La playlist sera supprimée, mais vos fichiers audio resteront dans la bibliothèque.|The playlist will be deleted, but your audio files will remain in the library.|Se eliminará la lista, pero tus archivos de audio permanecerán en la biblioteca.
+Annuler|Cancel|Cancelar
+Créer|Create|Crear
+Ajouter (|Add (|Añadir (
+Artistes non identifiés|Unknown artists|Artistas desconocidos
+· Single / album non renseigné|· Unknown single / album|· Sencillo / álbum desconocido
+Impossible d’enregistrer. Réessayez.|Could not save. Try again.|No se pudo guardar. Inténtalo de nuevo.
+Rechercher...|Search...|Buscar...
+Ma playlist|My playlist|Mi lista
+Facultatif|Optional|Opcional
+Enregistrement…|Saving…|Guardando…
+Supprimer|Delete|Eliminar
+Nom de la nouvelle playlist...|New playlist name...|Nombre de la nueva lista...
+Playlist personnelle|Personal playlist|Lista personal
+Description courte (optionnel)|Short description (optional)|Descripción breve (opcional)
+titres|tracks|canciones
+titre|track|canción
+Lire|Play|Reproducir
+Pause|Pause|Pausa
+Ajoutez des titres à cette playlist depuis la Bibliothèque via le bouton « + ».|Add tracks to this playlist from the Library using the “+” button.|Añade canciones desde la Biblioteca con el botón «+».
+Écouter l'album|Play album|Reproducir álbum
+Écouter l&apos;album|Play album|Reproducir álbum
+album|album|álbum
+Tout lire|Play all|Reproducir todo
+Tout écouter|Play all|Escuchar todo
+Téléchargements & Hors ligne|Downloads & Offline|Descargas y sin conexión
+Ajouter des fichiers locaux|Add local files|Añadir archivos locales
+Disponibles hors ligne (|Available offline (|Disponibles sin conexión (
+Disponible hors ligne|Available offline|Disponible sin conexión
+Démo|Demo|Demo
+Pages des titres hors ligne|Offline track pages|Páginas de canciones sin conexión
+Titres hors ligne precedents|Previous offline tracks|Canciones anteriores sin conexión
+Titres hors ligne suivants|Next offline tracks|Siguientes canciones sin conexión
+Activité d'écoute calculée localement à partir de votre bibliothèque|Listening activity calculated locally from your library|Actividad de escucha calculada localmente a partir de tu biblioteca
+Temps d'écoute mesuré|Measured listening time|Tiempo de escucha medido
+Temps d&apos;écoute mesuré|Measured listening time|Tiempo de escucha medido
+lancements historiques|historical plays|reproducciones históricas
+locaux ·|local ·|locales ·
+démo|demo|demo
+Favoris & Playlists|Favorites & Playlists|Favoritos y listas
+favoris|favorites|favoritos
+playlists actives|active playlists|listas activas
+Le temps réel est mesuré depuis cette mise à jour. Les anciennes lectures ne sont pas estimées rétroactivement.|Actual listening time is measured from this update onward. Earlier plays are not estimated retroactively.|El tiempo real se mide desde esta actualización. Las escuchas anteriores no se estiman retroactivamente.
+Vos artistes les plus écoutés|Your top artists|Tus artistas más escuchados
+Titres les plus écoutés|Top tracks|Canciones más escuchadas
+Vos prochaines lectures apparaîtront ici.|Your next plays will appear here.|Tus próximas reproducciones aparecerán aquí.
+lancements|plays|reproducciones
+Personnalisez votre expérience musicale|Customize your music experience|Personaliza tu experiencia musical
+Mode hors connexion|Offline mode|Modo sin conexión
+Musiques, pochettes et paroles déjà enregistrées restent disponibles. Les recherches automatiques en ligne sont suspendues.|Saved music, covers and lyrics remain available. Automatic online searches are paused.|La música, portadas y letras guardadas siguen disponibles. Se suspenden las búsquedas automáticas en línea.
+Les paroles et leurs timings sont conservés automatiquement, sans téléchargement supplémentaire à chaque écoute.|Lyrics and timing are saved automatically, with no extra download on each play.|Las letras y sus tiempos se guardan automáticamente, sin descargas adicionales en cada reproducción.
+Apparence et lecture|Appearance and playback|Apariencia y reproducción
+Mode économie de ressources|Resource-saving mode|Modo de ahorro de recursos
+Réduit les effets visuels pour préserver les performances.|Reduces visual effects to preserve performance.|Reduce los efectos visuales para mantener el rendimiento.
+Afficher la traduction des paroles|Show lyrics translation|Mostrar traducción de letras
+Affiche la traduction lorsqu’elle est disponible.|Shows translation when available.|Muestra la traducción cuando está disponible.
+Source de paroles prioritaire|Preferred lyrics source|Fuente de letras preferida
+Paroles locales uniquement|Local lyrics only|Solo letras locales
+Paroles détaillées|Detailed lyrics|Letras detalladas
+Sauvegarder mes données|Back up my data|Respaldar mis datos
+Exporte vos playlists, favoris et réglages hors ligne.|Exports your playlists, favorites and offline settings.|Exporta tus listas, favoritos y ajustes sin conexión.
+Exporter|Export|Exportar
+Raccourcis clavier|Keyboard shortcuts|Atajos de teclado
+Lecture / Pause|Play / Pause|Reproducir / Pausar
+Filtrer la bibliothèque|Filter library|Filtrar biblioteca
+Ouvrir les paroles|Open lyrics|Abrir letras
+Couper / Activer le son|Mute / Unmute|Silenciar / Activar sonido
+Recherche automatique|Automatic search|Búsqueda automática
+Espace|Space|Espacio
+Recherche globale|Global search|Búsqueda global
+Reculer / Avancer 5s|Back / Forward 5s|Retroceder / Avanzar 5 s
+Favori|Favorite|Favorito
+Rechercher un titre, un artiste, un album ou une playlist...|Search a track, artist, album or playlist...|Buscar canción, artista, álbum o lista...
+Fermer la recherche|Close search|Cerrar búsqueda
+Aucun résultat pour «|No results for “|Sin resultados para «
+Recherche globale TeleMusic|TeleMusic global search|Búsqueda global de TeleMusic
+Commandes de la fenêtre|Window controls|Controles de ventana
+Quitter le plein ecran|Exit full screen|Salir de pantalla completa
+Quitter le plein écran|Exit full screen|Salir de pantalla completa
+Restaurer le lecteur|Restore player|Restaurar reproductor
+Réduire dans la zone de notification|Minimize to system tray|Minimizar a la bandeja
+Lecture en arrière-plan|Background playback|Reproducción en segundo plano
+Réduire la fenêtre|Minimize window|Minimizar ventana
+Réduire|Minimize|Minimizar
+Restaurer la fenêtre|Restore window|Restaurar ventana
+Agrandir la fenêtre|Maximize window|Maximizar ventana
+Fermer la fenêtre|Close window|Cerrar ventana
+Plein ecran|Full screen|Pantalla completa
+Plein ecran (F11)|Full screen (F11)|Pantalla completa (F11)
+Plein écran|Full screen|Pantalla completa
+Mini-lecteur|Mini player|Minirreproductor
+Restaurer|Restore|Restaurar
+Agrandir|Maximize|Maximizar
+Rechercher un titre, un artiste, un album...|Search a track, artist, album...|Buscar canción, artista, álbum...
+Catalogue démo actif|Demo catalog active|Catálogo demo activo
+Importer audio|Import audio|Importar audio
+Nouvel album · Démo|New album · Demo|Nuevo álbum · Demo
+Dans votre bibliothèque|In your library|En tu biblioteca
+Retirer des favoris|Remove from favorites|Quitar de favoritos
+Ajouter aux favoris|Add to favorites|Añadir a favoritos
+Sélection d'albums mis en avant|Featured album selection|Selección de álbumes destacados
+Ajoutés récemment|Recently added|Añadidos recientemente
+Écoutés récemment|Recently played|Escuchados recientemente
+Tout voir|See all|Ver todo
+Pour vous|For you|Para ti
+Créer votre première playlist|Create your first playlist|Crea tu primera lista
+Vos fichiers locaux (|Your local files (|Tus archivos locales (
+· Local|· Local|· Local
+Album mis en avant|Featured album|Álbum destacado
+Options de l'album|Album options|Opciones del álbum
+Vos playlists|Your playlists|Tus listas
+Ouvrir la bibliothèque|Open library|Abrir biblioteca
+Chargement du moteur de paroles…|Loading lyrics engine…|Cargando motor de letras…
+Revenir à la vue précédente|Return to previous view|Volver a la vista anterior
+Lecteur immersif|Immersive player|Reproductor inmersivo
+Paroles synchronisées|Synced lyrics|Letras sincronizadas
+Reculer les paroles de 0,5 seconde|Move lyrics back by 0.5 seconds|Retroceder letras 0,5 segundos
+Avancer les paroles de 0,5 seconde|Move lyrics forward by 0.5 seconds|Avanzar letras 0,5 segundos
+Options des paroles|Lyrics options|Opciones de letras
+Ignorer la fin ajout?e|Skip added outro|Omitir final añadido
+Ignorer la fin ajoutée|Skip added outro|Omitir final añadido
+Lire le fichier complet|Play full file|Reproducir archivo completo
+Vidéo du générique|Theme video|Vídeo del tema
+Paroles seules|Lyrics only|Solo letras
+Activer le visualiseur|Enable visualizer|Activar visualizador
+Réglages audio|Audio settings|Ajustes de audio
+Type de morceau|Track type|Tipo de canción
+Funk brésilien|Brazilian funk|Funk brasileño
+Chercher des paroles mot par mot|Find word-by-word lyrics|Buscar letras palabra por palabra
+Importer un fichier .lrc / .ttml|Import an .lrc / .ttml file|Importar archivo .lrc / .ttml
+Paroles animées|Animated lyrics|Letras animadas
+Fond fluide animé|Animated fluid background|Fondo fluido animado
+Masquer la traduction|Hide translation|Ocultar traducción
+Afficher la traduction|Show translation|Mostrar traducción
+Préparation du romaji…|Preparing romaji…|Preparando romaji…
+Romaji indisponible|Romaji unavailable|Romaji no disponible
+En cours de lecture|Now playing|En reproducción
+Paroles indisponibles|Lyrics unavailable|Letras no disponibles
+Les paroles de ce titre ne sont pas encore disponibles.|Lyrics for this track are not available yet.|Las letras de esta canción aún no están disponibles.
+Vous pouvez aussi lancer une recherche.|You can also start a search.|También puedes iniciar una búsqueda.
+Rechercher les paroles|Search lyrics|Buscar letras
+Ajouter un fichier de paroles|Add lyrics file|Añadir archivo de letras
+Crédit de la pochette|Artwork credit|Crédito de portada
+Position de lecture|Playback position|Posición de reproducción
+Piste précédente|Previous track|Canción anterior
+Piste suivante|Next track|Siguiente canción
+Réactiver le son|Unmute|Activar sonido
+Couper le son|Mute|Silenciar
+Visualisation musicale|Music visualization|Visualización musical
+Paroles|Lyrics|Letras
+Lecteur musical|Music player|Reproductor musical
+Visualiseur|Visualizer|Visualizador
+Automatique|Automatic|Automático
+Lecteur normal|Normal player|Reproductor normal
+Opening d’anime|Anime opening|Opening de anime
+Opening d'anime|Anime opening|Opening de anime
+Affichage classique|Classic view|Vista clásica
+Fond statique|Static background|Fondo estático
+Volume|Volume|Volumen
+Historique des importations|Import history|Historial de importaciones
+en cours ou en attente ·|running or queued ·|en curso o en espera ·
+terminées|completed|finalizadas
+Arrêter|Stop|Detener
+Filtrer les importations|Filter imports|Filtrar importaciones
+En cours|In progress|En curso
+Historique|History|Historial
+Toutes|All|Todas
+Aucune importation en cours.|No active imports.|No hay importaciones en curso.
+Aucune importation dans cette vue.|No imports in this view.|No hay importaciones en esta vista.
+Voir l’historique (|View history (|Ver historial (
+titre(s) ·|track(s) ·|canción(es) ·
+Terminée|Completed|Finalizada
+Échec|Failed|Error
+En pause|Paused|En pausa
+Détails|Details|Detalles
+Masquer|Hide|Ocultar
+Arrêter après ce titre|Stop after this track|Detener tras esta canción
+Pages des importations|Import pages|Páginas de importaciones
+Page précédente des importations|Previous import page|Página anterior de importaciones
+Page suivante des importations|Next import page|Página siguiente de importaciones
+Modifier le morceau|Edit track|Editar canción
+Pochette du morceau|Track artwork|Portada de la canción
+Choisir une image|Choose image|Elegir imagen
+Annuler le changement|Undo change|Deshacer cambio
+Image originale conservée, sans redimensionnement.|Original image preserved without resizing.|Imagen original conservada sin cambiar su tamaño.
+Titre|Title|Título
+Artiste|Artist|Artista
+Album|Album|Álbum
+Enregistrer les modifications|Save changes|Guardar cambios
+INFORMATIONS D’ORIGINE|ORIGINAL INFORMATION|INFORMACIÓN ORIGINAL
+Reprendre les tags d’origine|Use original tags|Usar etiquetas originales
+Restaurer la dernière sauvegarde|Restore last backup|Restaurar última copia
+Les fichiers audio, playlists et paroles personnelles ne sont pas modifiés.|Audio files, playlists and personal lyrics are unchanged.|Los archivos de audio, listas y letras personales no se modifican.
+Doublons exacts|Exact duplicates|Duplicados exactos
+Comparaison des empreintes de fichiers déjà calculées. Les versions live, remix et TV Size ne sont pas regroupées sur leur seul nom.|Compares existing file hashes. Live, remix and TV-size versions are not grouped by name alone.|Compara las huellas existentes. Las versiones en directo, remix y TV Size no se agrupan solo por su nombre.
+Groupe|Group|Grupo
+fichiers identiques|identical files|archivos idénticos
+Aucun doublon exact parmi les fichiers disposant d'une empreinte.|No exact duplicates among files with a hash.|No hay duplicados exactos entre los archivos con huella.
+fichiers locaux sans empreinte. Aucun fichier supprimé.|local files without a hash. No files deleted.|archivos locales sin huella. No se ha eliminado ningún archivo.
+Terminer|Done|Listo
+PNG, JPEG ou WebP, 4 Mo maximum.|PNG, JPEG or WebP, up to 4 MB.|PNG, JPEG o WebP, máximo 4 MB.
+Dimensions maximales : 4096 pixels.|Maximum dimensions: 4096 pixels.|Dimensiones máximas: 4096 píxeles.
+Image illisible.|Unreadable image.|Imagen ilegible.
+Enregistrement impossible.|Could not save.|No se pudo guardar.
+Pochette|Artwork|Portada
+Traitement…|Processing…|Procesando…
+Importation en cours…|Importing…|Importando…
+Sélectionner des fichiers audio locaux|Select local audio files|Seleccionar archivos de audio locales
+Déposez vos fichiers audio ici|Drop your audio files here|Suelta tus archivos de audio aquí
+MP3, WAV, FLAC, M4A, OGG — enregistrés localement dans IndexedDB.|MP3, WAV, FLAC, M4A, OGG — stored locally in IndexedDB.|MP3, WAV, FLAC, M4A, OGG — guardados localmente en IndexedDB.
+Ajouter de la musique et suivre les importations.|Add music and track imports.|Añade música y sigue las importaciones.
+titres ·|tracks ·|canciones ·
+albums ·|albums ·|álbumes ·
+artistes|artists|artistas
+· Catalogue démo + import local|· Demo catalog + local imports|· Catálogo demo + importación local
+Rechercher dans ma bibliothèque...|Search my library...|Buscar en mi biblioteca...
+Ajouter des fichiers|Add files|Añadir archivos
+Fichiers locaux|Local files|Archivos locales
+Glisser-déposer ou sélectionner des fichiers audio.|Drag and drop or select audio files.|Arrastra y suelta o selecciona archivos de audio.
+Ma bibliothèque|My library|Mi biblioteca
+Enrichissement acoustique automatique|Automatic acoustic enrichment|Enriquecimiento acústico automático
+Imports et titres incomplets. Envoi d’une empreinte acoustique à Shazam, une analyse à la fois.|Imports and incomplete tracks. Sends an acoustic fingerprint to Shazam, one analysis at a time.|Importaciones y canciones incompletas. Envía una huella acústica a Shazam, un análisis a la vez.
+En pause : hors ligne|Paused: offline|En pausa: sin conexión
+titres avec paroles ·|tracks with lyrics ·|canciones con letras ·
+en cours|in progress|en curso
+Relancer les paroles manquantes|Retry missing lyrics|Reintentar letras faltantes
+Ajouter à une playlist|Add to playlist|Añadir a una lista
+Fermer|Close|Cerrar
+Créez d'abord une playlist dans la section Playlists.|Create a playlist in the Playlists section first.|Crea primero una lista en la sección Listas.
+Organisation de la bibliothèque|Library organization|Organización de la biblioteca
+identifiés|identified|identificadas
+· Analyse en cours|· Analyzing|· Analizando
+à vérifier|to review|por revisar
+Actualiser les informations|Refresh information|Actualizar información
+Doublons|Duplicates|Duplicados
+Source|Source|Fuente
+Statut|Status|Estado
+Durée|Duration|Duración
+Aucun titre ne correspond à votre filtre.|No tracks match your filter.|Ninguna canción coincide con tu filtro.
+Importer un fichier audio local|Import local audio file|Importar archivo de audio local
+Piste de démonstration|Demo track|Canción de demostración
+Local|Local|Local
+Hors ligne|Offline|Sin conexión
+Aperçu|Preview|Vista previa
+Modifier les informations|Edit information|Editar información
+Modifier|Edit|Editar
+Identifier par le son|Identify by sound|Identificar por sonido
+Pages de la bibliothèque|Library pages|Páginas de biblioteca
+sur|of|de
+Précédent|Previous|Anterior
+Suivant|Next|Siguiente
+Importer depuis YouTube|Import from YouTube|Importar desde YouTube
+Lien d’une vidéo ou d’une playlist YouTube|YouTube video or playlist link|Enlace de vídeo o lista de YouTube
+En cours…|In progress…|En curso…
+Format audio|Audio format|Formato de audio
+MP3 · Recommandé|MP3 · Recommended|MP3 · Recomendado
+Je suis autorisé à télécharger ces contenus.|I am authorized to download this content.|Tengo autorización para descargar este contenido.
+Collez le lien d’une vidéo ou playlist. Les titres importés seront ajoutés à votre bibliothèque.|Paste a video or playlist link. Imported tracks will be added to your library.|Pega un enlace de vídeo o lista. Las canciones importadas se añadirán a tu biblioteca.
+URL YouTube invalide.|Invalid YouTube URL.|URL de YouTube no válida.
+Tous|All|Todas
+Locaux|Local|Locales
+Favoris|Favorites|Favoritos
+Analyse :|Analyzing:|Analizando:
+En attente de titres incomplets|Waiting for incomplete tracks|Esperando canciones incompletas
+Lien YouTube|YouTube link|Enlace de YouTube
+Importer|Import|Importar
+WAV · Plus volumineux|WAV · Larger files|WAV · Archivos más grandes
+EN COURS|PLAYING|REPRODUCIENDO
+EN PAUSE|PAUSED|EN PAUSA
+Aucun morceau|No track|Sin canción
+Rétablir le son|Unmute|Activar sonido
+Position|Position|Posición
+Lecture|Play|Reproducir
+Fermer les réglages audio|Close audio settings|Cerrar ajustes de audio
+
+INFORMATIONS ACTUELLES|CURRENT INFORMATION|INFORMACIÓN ACTUAL
+TeleMusic analyse jusqu'à 12 secondes du fichier sur ton PC. Une empreinte acoustique est envoyée au service Shazam via ShazamIO. Aucune modification sans confirmation.|TeleMusic analyzes up to 12 seconds locally. An acoustic fingerprint is sent to Shazam via ShazamIO. Nothing is changed without confirmation.|TeleMusic analiza hasta 12 segundos localmente. Se envía una huella acústica a Shazam mediante ShazamIO. No se modifica nada sin confirmación.
+Connexion nécessaire. Vérifie le mode hors ligne.|Connection required. Check offline mode.|Se requiere conexión. Comprueba el modo sin conexión.
+Identifier|Identify|Identificar
+Analyse acoustique en cours|Acoustic analysis in progress|Análisis acústico en curso
+La lecture musicale reste disponible.|Music playback remains available.|La reproducción sigue disponible.
+Pochette proposée|Suggested artwork|Portada sugerida
+IDENTIFICATION CONFIRMÉE|IDENTIFICATION CONFIRMED|IDENTIFICACIÓN CONFIRMADA
+CORRESPONDANCE PROPOSÉE|SUGGESTED MATCH|COINCIDENCIA SUGERIDA
+· Version audio à vérifier|· Audio version to review|· Versión de audio por verificar
+Informations enregistrées|Information saved|Información guardada
+Le fichier audio, les pochettes existantes, l'album et les paroles personnelles sont conservés. La recherche utilise les nouvelles informations et la durée réelle.|The audio file, existing artwork, album and personal lyrics are preserved. Search uses the new information and actual duration.|Se conservan el audio, las portadas, el álbum y las letras personales. La búsqueda usa la nueva información y duración real.
+Le titre et l'artiste seront corrigés. Une pochette manquante sera complétée. Les anciennes paroles en ligne seront archivées si l'identité change ; les paroles personnelles restent prioritaires.|Title and artist will be corrected. Missing artwork will be filled. Previous online lyrics are archived if identity changes; personal lyrics remain the priority.|Se corregirán el título y el artista y se añadirá una portada si falta. Las letras en línea anteriores se archivarán si cambia la identidad; las personales tienen prioridad.
+Confirmer et rechercher les paroles|Confirm and search lyrics|Confirmar y buscar letras
+Copie indisponible : sélectionne le texte.|Copy unavailable: select the text.|Copia no disponible: selecciona el texto.
+Copié|Copied|Copiado
+Copier|Copy|Copiar
+Conserver les informations actuelles|Keep current information|Conservar información actual
+Aucune correspondance fiable trouvée.|No reliable match found.|No se encontró una coincidencia fiable.
+Le service acoustique est momentanément indisponible.|Acoustic service is temporarily unavailable.|El servicio acústico no está disponible temporalmente.
+Réessayer|Try again|Reintentar
+Reconnaissance impossible.|Recognition failed.|No se pudo identificar.
+Fait pour vous|Made for you|Hecho para ti
+Des mix issus de votre bibliothèque, même hors connexion.|Mixes from your library, even offline.|Mezclas de tu biblioteca, incluso sin conexión.
+Votre musique|Your music|Tu música
+Mix automatique ·|Automatic mix ·|Mezcla automática ·
+Écouter le mix|Play mix|Escuchar mezcla
+Mix personnels|Personal mixes|Mezclas personales
+Mix|Mix|Mezcla
+File de lecture|Play queue|Cola de reproducción
+File de lecture (|Play queue (|Cola de reproducción (
+Fermer la file de lecture|Close play queue|Cerrar cola de reproducción
+Réduire le lecteur immersif|Minimize immersive player|Minimizar reproductor inmersivo
+Ouvrir le lecteur immersif avec paroles|Open immersive player with lyrics|Abrir reproductor inmersivo con letras
+Lecture aléatoire|Shuffle|Reproducción aleatoria
+Mettre en pause|Pause|Pausar
+Lecteur immersif et paroles|Immersive player and lyrics|Reproductor inmersivo y letras
+Afficher la file de lecture|Show play queue|Mostrar cola de reproducción
+Lecteur audio SoundGlass|SoundGlass audio player|Reproductor de audio SoundGlass
+Égaliseur|Equalizer|Ecualizador
+Façonnez votre son, directement sur cet appareil.|Shape your sound directly on this device.|Ajusta tu sonido directamente en este dispositivo.
+Activer l’égaliseur|Enable equalizer|Activar ecualizador
+Préréglages audio|Audio presets|Preajustes de audio
+Personnalisé|Custom|Personalizado
+Protection des pics|Peak protection|Protección de picos
+Profil automatique|Automatic profile|Perfil automático
+Selon le genre détecté|Based on detected genre|Según el género detectado
+Volume équilibré|Balanced volume|Volumen equilibrado
+Analyse locale à la première écoute, sans IA|Local analysis on first play, without AI|Análisis local en la primera escucha, sin IA
+Précharger le morceau suivant|Preload next track|Precargar siguiente canción
+Fondu enchaîné|Crossfade|Fundido cruzado
+Durée du fondu enchaîné|Crossfade duration|Duración del fundido cruzado
+Transitions entre fichiers locaux, en lecture séquentielle. Le fondu peut être raccourci si nécessaire.|Transitions between local files in sequential playback. Crossfade may be shortened if necessary.|Transiciones entre archivos locales en reproducción secuencial. El fundido puede acortarse si es necesario.
+Aucun traitement sonore|No audio processing|Sin procesamiento de audio
+Neutre|Neutral|Neutro
+Voix|Vocals|Voces
+Sans fondu|No crossfade|Sin fundido
+Traitement audio actif|Audio processing active|Procesamiento de audio activo
+Son original|Original sound|Sonido original
+Marge anti-saturation automatique :|Automatic clipping headroom:|Margen automático antirrecorte:
+Marge automatique : 0 dB|Automatic headroom: 0 dB|Margen automático: 0 dB
+Un import est en cours. Relancez la recherche ensuite.|An import is running. Try searching again later.|Hay una importación en curso. Vuelve a buscar después.
+Vidéo illisible.|Unreadable video.|Vídeo ilegible.
+Vidéo invalide.|Invalid video.|Vídeo no válido.
+Format vidéo incompatible.|Incompatible video format.|Formato de vídeo incompatible.
+Video indisponible ou import en cours.|Video unavailable or import in progress.|Vídeo no disponible o importación en curso.
+Vidéo indisponible. Fond de secours utilisé.|Video unavailable. Fallback background used.|Vídeo no disponible. Se usa un fondo alternativo.
+Fermer les options video|Close video options|Cerrar opciones de vídeo
+Associer le générique vidéo|Attach theme video|Asociar vídeo del tema
+Durée compatible|Compatible duration|Duración compatible
+Vidéo en boucle d’ambiance|Looping ambient video|Vídeo ambiental en bucle
+Remplacer la vidéo|Replace video|Reemplazar vídeo
+Importer une vidéo|Import video|Importar vídeo
+Désactiver le fond|Disable background|Desactivar fondo
+Activer le fond|Enable background|Activar fondo
+Retirer la vidéo|Remove video|Quitar vídeo
+Recherche du générique :|Theme search:|Búsqueda del tema:
+Recherche YouTube en cours…|Searching YouTube…|Buscando en YouTube…
+Rechercher les vidéos|Search videos|Buscar vídeos
+Ouvrir la recherche YouTube|Open YouTube search|Abrir búsqueda de YouTube
+Vérifiez le générique avant de l'associer.|Check the theme before attaching it.|Verifica el tema antes de asociarlo.
+Lien du generique YouTube|YouTube theme link|Enlace del tema en YouTube
+Telechargement autorise|Authorized download|Descarga autorizada
+Import en cours...|Importing...|Importando...
+Associer la video YouTube|Attach YouTube video|Asociar vídeo de YouTube
+MP4 / WebM · audio original uniquement|MP4 / WebM · original audio only|MP4 / WebM · solo audio original
+Recherche YouTube indisponible.|YouTube search unavailable.|Búsqueda de YouTube no disponible.
+Aucune video suffisamment proche.|No sufficiently matching video.|No se encontró un vídeo suficientemente similar.
+Recherche impossible.|Search failed.|No se pudo buscar.
+MP4 ou WebM, 150 Mo maximum.|MP4 or WebM, up to 150 MB.|MP4 o WebM, máximo 150 MB.
+Import impossible.|Import failed.|No se pudo importar.
+Lien YouTube invalide.|Invalid YouTube link.|Enlace de YouTube no válido.
+Suppression impossible.|Could not delete.|No se pudo eliminar.
+TTML non trouvé|TTML not found|TTML no encontrado
+Le fichier audio local est indisponible.|Local audio file unavailable.|Archivo de audio local no disponible.
+Aucun fichier audio reconnu.|No recognized audio files.|No se reconocieron archivos de audio.
+Préparation de vos morceaux…|Preparing your tracks…|Preparando tus canciones…
+Ce fichier est déjà présent dans votre bibliothèque locale.|This file is already in your local library.|Este archivo ya está en tu biblioteca local.
+Fichier local supprimé de la bibliothèque.|Local file removed from library.|Archivo local eliminado de la biblioteca.
+Playlist supprimée.|Playlist deleted.|Lista eliminada.
+Confirmez que vous êtes autorisé à télécharger ces titres.|Confirm that you are authorized to download these tracks.|Confirma que tienes autorización para descargar estas canciones.
+Une importation est déjà en cours.|An import is already running.|Ya hay una importación en curso.
+Recherche des titres…|Finding tracks…|Buscando canciones…
+Préparation des morceaux…|Preparing tracks…|Preparando canciones…
+Titre indisponible|Track unavailable|Canción no disponible
+Arrêt après le morceau en cours.|Stopping after the current track.|Se detendrá tras la canción actual.
+Sauvegarde exportée.|Backup exported.|Copia de seguridad exportada.
+Importer des fichiers audio locaux|Import local audio files|Importar archivos de audio locales
+Les recherches en ligne sont suspendues.|Online searches are paused.|Las búsquedas en línea están suspendidas.
+Activez les recherches en ligne dans les paramètres.|Enable online searches in settings.|Activa las búsquedas en línea en los ajustes.
+Recherche TTML…|Searching TTML…|Buscando TTML…
+Mot par mot|Word by word|Palabra por palabra
+TTML indisponible|TTML unavailable|TTML no disponible
+Fichier audio|Audio file|Archivo de audio
+Playlist indisponible|Playlist unavailable|Lista no disponible
+Playlist indisponible.|Playlist unavailable.|Lista no disponible.
+Playlist YouTube|YouTube playlist|Lista de YouTube
+Importation YouTube|YouTube import|Importación de YouTube
+Ouvrir TeleMusic Core|Open TeleMusic|Abrir TeleMusic
+Quitter TeleMusic|Quit TeleMusic|Salir de TeleMusic
+Raccourcis globaux (Ctrl+Alt+P / fleches)|Global shortcuts (Ctrl+Alt+P / arrows)|Atajos globales (Ctrl+Alt+P / flechas)
+Un raccourci est deja utilise. Aucun raccourci global active.|A shortcut is already in use. Global shortcuts are disabled.|Un atajo ya está en uso. Los atajos globales están desactivados.
+Initialisation de TeleMusic|Initializing TeleMusic|Iniciando TeleMusic
+Ouverture de la bibliothèque|Opening library|Abriendo biblioteca
+Impossible d'ouvrir TeleMusic.|Could not open TeleMusic.|No se pudo abrir TeleMusic.
+Demarrage impossible. Voir diagnostic.log.|Startup failed. See diagnostic.log.|Error de inicio. Consulta diagnostic.log.
+TeleMusic utilise deja ce dossier.|TeleMusic is already using this folder.|TeleMusic ya está usando esta carpeta.
+Build Core indisponible.|Core build unavailable.|Compilación Core no disponible.
+Choisir le dossier de donnees TeleMusic|Choose TeleMusic data folder|Elegir carpeta de datos de TeleMusic
+Import invalide|Invalid import|Importación no válida
+Requête invalide|Invalid request|Solicitud no válida
+Autorisation, titre ou format invalide|Invalid authorization, track or format|Autorización, canción o formato no válido
+Un import est déjà en cours|An import is already running|Ya hay una importación en curso
+Délai d'import dépassé|Import timed out|Tiempo de importación agotado
+Import momentanément indisponible|Import temporarily unavailable|Importación temporalmente no disponible
+Windows x64 requis.|Windows x64 required.|Se requiere Windows x64.
+Choisissez un nouveau dossier, sans écraser une installation.|Choose a new folder without overwriting an installation.|Elige una carpeta nueva sin sobrescribir una instalación.
+Au moins 1 Go libre est requis.|At least 1 GB of free space is required.|Se requiere al menos 1 GB libre.
+Vérification du paquet|Checking package|Verificando paquete
+Paquet incomplet.|Incomplete package.|Paquete incompleto.
+Paquet invalide.|Invalid package.|Paquete no válido.
+Longueur du paquet invalide.|Invalid package length.|Longitud del paquete no válida.
+Contrôle SHA-256 échoué.|SHA-256 verification failed.|Falló la verificación SHA-256.
+Chemin d'archive non valide.|Invalid archive path.|Ruta de archivo no válida.
+Installation des composants (|Installing components (|Instalando componentes (
+Composant manquant :|Missing component:|Componente faltante:
+Installation terminée|Installation complete|Instalación finalizada
+Installez votre espace musical|Install your music space|Instala tu espacio musical
+Lecteur immersif  ·  Anime Cinema  ·  Reconnaissance acoustique|Immersive player · Anime Cinema · Acoustic recognition|Reproductor inmersivo · Anime Cinema · Reconocimiento acústico
+Dossier d'installation|Installation folder|Carpeta de instalación
+Parcourir|Browse|Examinar
+Choisissez le dossier parent|Choose parent folder|Elige la carpeta principal
+Installer TeleMusic|Install TeleMusic|Instalar TeleMusic
+Obtenir WebView2|Get WebView2|Obtener WebView2
+Prêt. Votre bibliothèque existante n'a pas été modifiée.|Ready. Your existing library was not modified.|Listo. Tu biblioteca existente no se modificó.
+Ouvrir TeleMusic|Open TeleMusic|Abrir TeleMusic
+✓ Windows x64|✓ Windows x64|✓ Windows x64
+× Windows x64 requis|× Windows x64 required|× Se requiere Windows x64
+✓ WebView2 détecté|✓ WebView2 detected|✓ WebView2 detectado
+× WebView2 à installer|× WebView2 required|× Instala WebView2
+✓ Python, Node et outils audio embarqués|✓ Python, Node and audio tools included|✓ Python, Node y herramientas de audio incluidos
+Le dossier doit être neuf. Environ 430 Mio après installation.|Use a new folder. About 430 MiB after installation.|Usa una carpeta nueva. Aproximadamente 430 MiB tras instalar.
+Lire|Play|Reproducir
+Monter|Move up|Subir
+Descendre|Move down|Bajar
+Retirer|Remove|Quitar
+Ouvrir|Open|Abrir
+Ajouter|Add|Añadir
+Pochette de|Artwork for|Portada de
+par|by|por
+Afficher|Show|Mostrar
+Supprimer le fichier local|Delete local file|Eliminar archivo local
+Répétition :|Repeat:|Repetición:
+Bass Boost en dB|Bass boost in dB|Refuerzo de graves en dB
+Artiste local|Local artist|Artista local
+Paroles introuvables|Lyrics not found|Letras no encontradas
+Version TV : fin supplementaire ignoree.|TV version: extra outro skipped.|Versión TV: final extra omitido.
+Version TV proche : paroles non synchronisees, duree differente.|Similar TV version: unsynced lyrics, different duration.|Versión TV similar: letras sin sincronizar, duración diferente.
+Rechercher|Search|Buscar
+Prêt|Ready|Listo
+Erreur|Error|Error
+Aucun|None|Ninguno

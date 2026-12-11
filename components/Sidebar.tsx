@@ -1,5 +1,6 @@
 'use client';
 
+import {tr,useUILanguage} from '@/lib/ui-locale';
 import React from 'react';
 import {
   ArrowDownToLine,
@@ -44,8 +45,7 @@ const SECONDARY_ITEMS: Array<{
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: 'import', label: 'Importation', icon: Download },
-  { id: 'downloads', label: 'Téléchargements', icon: ArrowDownToLine },
+  { id: 'import', label: 'Importations', icon: Download },
   { id: 'stats', label: 'Statistiques', icon: BarChart2 },
 ];
 
@@ -57,6 +57,7 @@ function Sidebar({
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
+ useUILanguage();
   const handleNav = (section: NavSection) => {
     onSelectSection(section);
     onCloseMobile();
@@ -64,7 +65,7 @@ function Sidebar({
 
   const navContent = (
     <aside
-      aria-label="Navigation principale"
+      aria-label={tr("Navigation principale")}
       className="flex flex-col h-full w-[228px] shrink-0 px-3.5 pt-5 pb-[100px] select-none border-r border-white/[0.08] bg-white/[0.025]"
     >
       {/* Brand Lockup */}
@@ -97,7 +98,7 @@ function Sidebar({
           <button
             type="button"
             onClick={onCloseMobile}
-            aria-label="Fermer le menu"
+            aria-label={tr("Fermer le menu")}
             className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-[#B9C0CA] hover:text-white hover:bg-white/10"
           >
             <X className="w-4 h-4" />
@@ -129,7 +130,7 @@ function Sidebar({
                       : 'text-[#8E98A6] group-hover:text-[#D5DBE3]'
                   }`}
                 />
-                <span className="truncate">{label}</span>
+                <span className="truncate">{tr(label)}</span>
               </span>
               {id === 'library' && localTrackCount > 0 && (
                 <span className="text-[11px] tabular-nums text-[#8E98A6] font-medium">
@@ -168,9 +169,9 @@ function Sidebar({
                       : 'text-[#8E98A6] group-hover:text-[#D5DBE3]'
                   }`}
                 />
-                <span className="truncate">{label}</span>
+                <span className="truncate">{tr(label)}</span>
               </span>
-              {id === 'downloads' && downloadCount > 0 && (
+              {id === 'import' && downloadCount > 0 && (
                 <span className="text-[11.5px] tabular-nums text-[#B9C0CA] px-1.5 py-0.5 rounded-md bg-white/[0.08]">
                   {downloadCount}
                 </span>
@@ -199,7 +200,7 @@ function Sidebar({
                 : 'text-[#8E98A6] group-hover:text-[#D5DBE3]'
             }`}
           />
-          <span>Paramètres</span>
+          <span>{tr("Paramètres")}</span>
         </button>
       </div>
     </aside>

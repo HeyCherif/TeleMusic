@@ -1,4 +1,8 @@
 'use client';
+import {tr,useUILanguage} from '@/lib/ui-locale';
+import DiscordPanel from './DiscordPanel';
+import ImportHistory from './ImportHistory';
+import {pageWindow} from '@/lib/pagination';
 import SoundSettingsPanel from './SoundSettingsPanel';
 import AppearancePanel from './AppearancePanel';
 import type {ListeningHistory} from '@/lib/smart-library';
@@ -63,13 +67,14 @@ function SectionHeader({
   onOpenMobileMenu,
   right,
 }: SectionHeaderProps) {
+ useUILanguage();
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
       <div className="flex items-start gap-3">
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          aria-label="Ouvrir la navigation"
+          aria-label={tr("Ouvrir la navigation")}
           className="lg:hidden mt-1 w-10 h-10 rounded-xl glass-g1 flex items-center justify-center text-[#F4F5F7] shrink-0"
         >
           <Menu className="w-[18px] h-[18px]" />
@@ -78,7 +83,7 @@ function SectionHeader({
           <h1 className="text-[28px] font-semibold tracking-[-0.025em] text-[#F4F5F7]">
             {title}
           </h1>
-          <p className="text-[13px] text-[#8E98A6] mt-1">{subtitle}</p>
+          <p className="text-[13px] text-[#8E98A6] mt-1">{tr(subtitle)}</p>
         </div>
       </div>
       {right}
@@ -105,11 +110,13 @@ function CollectionViews({
   onTriggerImport,
   onOpenMobileMenu,
 }: CollectionViewsProps) {
+ useUILanguage();
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null);
   const [newPlName, setNewPlName] = useState('');
   const [newPlSub, setNewPlSub] = useState('');
   const [selectedAlbum, setSelectedAlbum] = useState<string | null>(null);
   const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
+  const [offlinePage,setOfflinePage]=useState(1);
 
   const albums = useMemo(() => {
     const map = new Map<
@@ -167,7 +174,7 @@ function CollectionViews({
     return (
       <div className="pb-32">
         <SectionHeader
-          title="Playlists"
+          title={tr("Playlists")}
           subtitle={`${playlists.length} playlists`}
           onOpenMobileMenu={onOpenMobileMenu}
         />
@@ -190,14 +197,14 @@ function CollectionViews({
             type="text"
             value={newPlName}
             onChange={(e) => setNewPlName(e.target.value)}
-            placeholder="Nom de la nouvelle playlist..."
+            placeholder={tr("Nom de la nouvelle playlist...")}
             className="flex-1 h-10 px-3.5 rounded-xl bg-black/20 border border-white/[0.1] text-[13.5px] text-white placeholder:text-[#8E98A6] focus:outline-none focus:border-white/30"
           />
           <input
             type="text"
             value={newPlSub}
             onChange={(e) => setNewPlSub(e.target.value)}
-            placeholder="Description courte (optionnel)"
+            placeholder={tr("Description courte (optionnel)")}
             className="flex-1 h-10 px-3.5 rounded-xl bg-black/20 border border-white/[0.1] text-[13.5px] text-white placeholder:text-[#8E98A6] focus:outline-none focus:border-white/30"
           />
           <button
@@ -205,7 +212,7 @@ function CollectionViews({
             className="glass-button h-10 px-4 rounded-xl text-[13px] font-medium text-white inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Créer</span>
+            <span>{tr("Créer")}</span>
           </button>
         </form>
 
@@ -244,7 +251,7 @@ function CollectionViews({
                       {pl.subtitle}
                     </p>
                     <p className="text-[11.5px] text-[#8E98A6] tabular-nums mt-1">
-                      {pl.trackIds.length} titres{pl.isDemo ? ' · Démo' : ' · Locale'}
+                      {pl.trackIds.length}{tr(" titres")}{pl.isDemo ? tr(' · Démo') : ' · Locale'}
                     </p>
                   </div>
                 </div>
@@ -261,7 +268,7 @@ function CollectionViews({
                     className="glass-button h-8 px-3 rounded-lg text-[12.5px] font-medium text-white inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
-                    <span>Lire</span>
+                    <span>{tr("Lire")}</span>
                   </button>
                   {!pl.isDemo && (
                     <button
@@ -270,7 +277,7 @@ function CollectionViews({
                         onDeletePlaylist(pl.id);
                         if (selected) setSelectedPlaylistId(null);
                       }}
-                      aria-label={`Supprimer ${pl.name}`}
+                      aria-label={(tr("Supprimer ")+String(pl.name)+tr(""))}
                       className="p-1.5 rounded-lg text-[#8E98A6] hover:text-rose-300 hover:bg-rose-500/15 cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -289,9 +296,7 @@ function CollectionViews({
               <span>{activePl.name}</span>
             </h2>
             {activePlTracks.length === 0 ? (
-              <p className="text-[13px] text-[#8E98A6] py-4">
-                Ajoutez des titres à cette playlist depuis la Bibliothèque via le bouton « + ».
-              </p>
+              <p className="text-[13px] text-[#8E98A6] py-4">{tr("Ajoutez des titres à cette playlist depuis la Bibliothèque via le bouton « + ». ")}</p>
             ) : (
               <div className="flex flex-col divide-y divide-white/[0.06]">
                 {activePlTracks.map((t) => (
@@ -339,7 +344,7 @@ function CollectionViews({
     return (
       <div className="pb-32">
         <SectionHeader
-          title="Albums"
+          title={tr("Albums")}
           subtitle={`${albums.length} albums disponibles`}
           onOpenMobileMenu={onOpenMobileMenu}
         />
@@ -371,7 +376,7 @@ function CollectionViews({
                   {album.name}
                 </span>
                 <span className="text-[12px] text-[#8E98A6] truncate">
-                  {album.artist} · {album.tracks.length} titre{album.tracks.length > 1 ? 's' : ''}
+                  {album.artist} · {album.tracks.length}{tr(" titre")}{album.tracks.length > 1 ? 's' : ''}
                 </span>
               </button>
             );
@@ -400,7 +405,7 @@ function CollectionViews({
                 className="glass-button h-9 px-4 rounded-xl text-[13px] font-medium text-white inline-flex items-center gap-2 cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Écouter l&apos;album</span>
+                <span>{tr("Écouter l&apos;album")}</span>
               </button>
             </div>
             <div className="flex flex-col divide-y divide-white/[0.06]">
@@ -442,7 +447,7 @@ function CollectionViews({
     return (
       <div className="pb-32">
         <SectionHeader
-          title="Artistes"
+          title={tr("Artistes")}
           subtitle={`${artists.length} artistes dans votre bibliothèque`}
           onOpenMobileMenu={onOpenMobileMenu}
         />
@@ -474,7 +479,7 @@ function CollectionViews({
                   {artist.name}
                 </span>
                 <span className="text-[12px] text-[#8E98A6] mt-0.5 tabular-nums">
-                  {artist.tracks.length} titre{artist.tracks.length > 1 ? 's' : ''} · {artist.albums.size} album{artist.albums.size > 1 ? 's' : ''}
+                  {artist.tracks.length}{tr(" titre")}{artist.tracks.length > 1 ? 's' : ''} · {artist.albums.size}{tr(" album")}{artist.albums.size > 1 ? 's' : ''}
                 </span>
               </button>
             );
@@ -499,7 +504,7 @@ function CollectionViews({
                 className="glass-button h-9 px-4 rounded-xl text-[13px] font-medium text-white inline-flex items-center gap-2 cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Tout lire</span>
+                <span>{tr("Tout lire")}</span>
               </button>
             </div>
             <div className="flex flex-col divide-y divide-white/[0.06]">
@@ -538,8 +543,8 @@ function CollectionViews({
     return (
       <div className="pb-32">
         <SectionHeader
-          title="Titres"
-          subtitle={`${tracks.length} titres · ${favorites.length} favoris`}
+          title={tr("Titres")}
+          subtitle={(tr("")+String(tracks.length)+tr(" titres · ")+String(favorites.length)+tr(" favoris"))}
           onOpenMobileMenu={onOpenMobileMenu}
           right={
             <button
@@ -604,7 +609,7 @@ function CollectionViews({
                     </p>
                     <p className="text-[12px] text-[#8E98A6] truncate">
                       {track.artist} · {track.album}
-                      {track.source === 'local' ? ' · Local' : ' · Démo'}
+                      {track.source === 'local' ? tr(' · Local') : tr(' · Démo')}
                     </p>
                   </div>
                 </button>
@@ -613,7 +618,7 @@ function CollectionViews({
                   <button
                     type="button"
                     onClick={() => onToggleFavorite(track.id)}
-                    aria-label="Favori"
+                    aria-label={tr("Favori")}
                     className={`p-1.5 rounded-lg cursor-pointer ${
                       track.favorite
                         ? 'text-[rgb(var(--accent-r),var(--accent-g),var(--accent-b))]'
@@ -637,11 +642,12 @@ function CollectionViews({
   }
 
   if (section === 'downloads') {
-    const offlineTracks = tracks.filter((t) => t.status === 'offline');
+    const offlineTracks = tracks.filter((t) => t.status === 'offline'&&!t.isDemo);
+    const {page,count,start,end}=pageWindow(offlineTracks.length,offlinePage,10);
     return (
       <div className="pb-32">
         <SectionHeader
-          title="Téléchargements & Hors ligne"
+          title={tr("Téléchargements & Hors ligne")}
           subtitle={`${offlineTracks.length} pistes prêtes hors ligne · ${importJobs.length} tâches en file`}
           onOpenMobileMenu={onOpenMobileMenu}
           right={
@@ -656,60 +662,36 @@ function CollectionViews({
           }
         />
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="tm-downloads-grid grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="glass-g1 rounded-2xl p-5">
             <h2 className="text-[15.5px] font-semibold text-[#F4F5F7] mb-3.5 flex items-center gap-2">
               <HardDrive className="w-4 h-4 text-emerald-400" />
-              <span>Disponibles hors ligne ({offlineTracks.length})</span>
+              <span>{tr("Disponibles hors ligne (")}{offlineTracks.length})</span>
             </h2>
             <div className="flex flex-col gap-2">
-              {offlineTracks.map((t) => (
+              {offlineTracks.slice(start,end).map((t) => (
                 <button
                   key={t.id}
                   type="button"
                   onClick={() => onPlayTrack(t.id)}
-                  className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] text-left cursor-pointer"
+                  className="tm-offline-row flex items-center justify-between gap-3 p-2.5 text-left cursor-pointer"
                 >
                   <div className="min-w-0">
                     <p className="text-[13.5px] font-medium text-[#F4F5F7] truncate">
                       {t.title}
                     </p>
                     <p className="text-[12px] text-[#8E98A6] truncate">
-                      {t.artist} · {t.source === 'local' ? 'Disponible hors ligne' : 'Démo'}
+                      {t.artist} · {t.source === 'local' ? tr('Disponible hors ligne') : tr('Démo')}
                     </p>
                   </div>
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                 </button>
               ))}
             </div>
+            {offlineTracks.length>0&&<nav className="tm-import-pagination" aria-label={tr("Pages des titres hors ligne")}><small>{start+1}-{end} / {offlineTracks.length}</small><div><button type="button" disabled={page<=1} onClick={()=>setOfflinePage(page-1)} aria-label={tr("Titres hors ligne precedents")}>‹</button><span>{page}/{count}</span><button type="button" disabled={page>=count} onClick={()=>setOfflinePage(page+1)} aria-label={tr("Titres hors ligne suivants")}>›</button></div></nav>}
           </div>
 
-          <div className="glass-g1 rounded-2xl p-5">
-            <h2 className="text-[15.5px] font-semibold text-[#F4F5F7] mb-3.5 flex items-center gap-2">
-              <Download className="w-4 h-4 text-[#B9C0CA]" />
-              <span>Importations</span>
-            </h2>
-            <div className="flex flex-col gap-3">
-              {importJobs.filter(job=>!job.isDemo).map((job) => (
-                <div
-                  key={job.id}
-                  className="p-3 rounded-xl bg-white/[0.04] border border-white/[0.07]"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13.5px] font-medium text-[#F4F5F7]">
-                      {job.title}
-                    </span>
-                    <span className="text-[12px] tabular-nums text-[#B9C0CA]">
-                      {job.progress}%
-                    </span>
-                  </div>
-                  <p className="text-[12px] text-[#8E98A6] mt-0.5">
-                    {job.message ?? `${job.trackCount} titres`}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
+          <ImportHistory jobs={importJobs}/>
         </div>
       </div>
     );
@@ -732,49 +714,42 @@ function CollectionViews({
     return (
       <div className="pb-32">
         <SectionHeader
-          title="Statistiques"
-          subtitle="Activité d'écoute calculée localement à partir de votre bibliothèque"
+          title={tr("Statistiques")}
+          subtitle={tr("Activité d'écoute calculée localement à partir de votre bibliothèque")}
           onOpenMobileMenu={onOpenMobileMenu}
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
           <div className="glass-g1 rounded-2xl p-5">
-            <p className="text-[12px] text-[#8E98A6]">Temps d&apos;écoute mesuré</p>
+            <p className="text-[12px] text-[#8E98A6]">{tr("Temps d&apos;écoute mesuré")}</p>
             <p className="text-[28px] font-semibold text-[#F4F5F7] mt-1 tabular-nums">
               {formatTotalListeningTime(totalListeningSec)}
             </p>
             <p className="text-[12px] text-[#8E98A6] mt-1 tabular-nums">
-              {totalPlays} lancements historiques
-            </p>
+              {totalPlays}{tr(" lancements historiques ")}</p>
           </div>
           <div className="glass-g1 rounded-2xl p-5">
-            <p className="text-[12px] text-[#8E98A6]">Bibliothèque</p>
+            <p className="text-[12px] text-[#8E98A6]">{tr("Bibliothèque")}</p>
             <p className="text-[28px] font-semibold text-[#F4F5F7] mt-1 tabular-nums">
-              {tracks.length} titres
-            </p>
+              {tracks.length}{tr(" titres ")}</p>
             <p className="text-[12px] text-[#8E98A6] mt-1 tabular-nums">
-              {localCount} locaux · {tracks.length - localCount} démo
-            </p>
+              {localCount}{tr(" locaux · ")}{tracks.length - localCount}{tr(" démo ")}</p>
           </div>
           <div className="glass-g1 rounded-2xl p-5">
-            <p className="text-[12px] text-[#8E98A6]">Favoris & Playlists</p>
+            <p className="text-[12px] text-[#8E98A6]">{tr("Favoris & Playlists")}</p>
             <p className="text-[28px] font-semibold text-[#F4F5F7] mt-1 tabular-nums">
-              {tracks.filter((t) => t.favorite).length} favoris
-            </p>
+              {tracks.filter((t) => t.favorite).length}{tr(" favoris ")}</p>
             <p className="text-[12px] text-[#8E98A6] mt-1 tabular-nums">
-              {playlists.length} playlists actives
-            </p>
+              {playlists.length}{tr(" playlists actives ")}</p>
           </div>
         </div>
 
-        <p className="text-xs text-white/50 mb-5">Le temps réel est mesuré depuis cette mise à jour. Les anciennes lectures ne sont pas estimées rétroactivement.</p>
-        {topArtists.length>0&&<div className="glass-g1 rounded-2xl p-5 mb-5"><h2 className="font-semibold mb-4">Vos artistes les plus écoutés</h2>{topArtists.map(([artist,seconds],i)=><div key={artist} className="tm-stat-artist"><span>{i+1}</span><div><div className="flex justify-between gap-3 text-sm"><strong className="truncate">{artist}</strong><small className="shrink-0 text-white/65">{formatTotalListeningTime(seconds)}</small></div><div className="tm-stat-bar"><i style={{width:(seconds/topArtists[0][1]*100)+'%'}}/></div></div></div>)}</div>}
+        <p className="text-xs text-white/50 mb-5">{tr("Le temps réel est mesuré depuis cette mise à jour. Les anciennes lectures ne sont pas estimées rétroactivement.")}</p>
+        {topArtists.length>0&&<div className="glass-g1 rounded-2xl p-5 mb-5"><h2 className="font-semibold mb-4">{tr("Vos artistes les plus écoutés")}</h2>{topArtists.map(([artist,seconds],i)=><div key={artist} className="tm-stat-artist"><span>{i+1}</span><div><div className="flex justify-between gap-3 text-sm"><strong className="truncate">{artist}</strong><small className="shrink-0 text-white/65">{formatTotalListeningTime(seconds)}</small></div><div className="tm-stat-bar"><i style={{width:(seconds/topArtists[0][1]*100)+'%'}}/></div></div></div>)}</div>}
         <div className="glass-g1 rounded-2xl p-5">
-          <h2 className="text-[16px] font-semibold text-[#F4F5F7] mb-3.5">
-            Titres les plus écoutés
-          </h2>
+          <h2 className="text-[16px] font-semibold text-[#F4F5F7] mb-3.5">{tr("Titres les plus écoutés ")}</h2>
           <div className="flex flex-col gap-2.5">
-            {!topTracks.length&&<p className="text-sm text-white/55">Vos prochaines lectures apparaîtront ici.</p>}
+            {!topTracks.length&&<p className="text-sm text-white/55">{tr("Vos prochaines lectures apparaîtront ici.")}</p>}
             {topTracks.map((t, idx) => (
               <button
                 key={t.id}
@@ -806,8 +781,7 @@ function CollectionViews({
                   </div>
                 </div>
                 <span className="text-[12.5px] tabular-nums text-[#B9C0CA] shrink-0">
-                  {t.playCount} lancements
-                </span>
+                  {t.playCount}{tr(" lancements ")}</span>
               </button>
             ))}
           </div>
@@ -820,37 +794,34 @@ function CollectionViews({
   return (
     <div className="pb-32">
       <SectionHeader
-        title="Paramètres"
-        subtitle="Personnalisez votre expérience musicale"
+        title={tr("Paramètres")}
+        subtitle={tr("Personnalisez votre expérience musicale")}
         onOpenMobileMenu={onOpenMobileMenu}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <DiscordPanel settings={settings} onChange={onUpdateSettings}/>
           <AppearancePanel value={settings.appearance} onChange={appearance=>onUpdateSettings({appearance})}/>
           <SoundSettingsPanel value={settings.sound} onChange={sound=>onUpdateSettings({sound})}/>
           {/* Offline preferences */}
         <div className="glass-g1 rounded-2xl p-5 flex flex-col gap-4 lg:col-span-2">
           <div className="flex items-center justify-between gap-4">
-            <div><h2 className="text-[15.5px] font-semibold text-white">Mode hors connexion</h2><p className="text-[12.5px] text-white/65 mt-1">Musiques, pochettes et paroles déjà enregistrées restent disponibles. Les recherches automatiques en ligne sont suspendues.</p></div>
-            <input type="checkbox" aria-label="Mode hors connexion" checked={Boolean(settings.offlineMode)} onChange={e=>onUpdateSettings({offlineMode:e.target.checked})} className="w-5 h-5 shrink-0 accent-[rgb(var(--accent-r),var(--accent-g),var(--accent-b))]"/>
+            <div><h2 className="text-[15.5px] font-semibold text-white">{tr("Mode hors connexion")}</h2><p className="text-[12.5px] text-white/65 mt-1">{tr("Musiques, pochettes et paroles déjà enregistrées restent disponibles. Les recherches automatiques en ligne sont suspendues.")}</p></div>
+            <input type="checkbox" aria-label={tr("Mode hors connexion")} checked={Boolean(settings.offlineMode)} onChange={e=>onUpdateSettings({offlineMode:e.target.checked})} className="w-5 h-5 shrink-0 accent-[rgb(var(--accent-r),var(--accent-g),var(--accent-b))]"/>
           </div>
-          <p className="text-[12px] text-white/55">Les paroles et leurs timings sont conservés automatiquement, sans téléchargement supplémentaire à chaque écoute.</p>
+          <p className="text-[12px] text-white/55">{tr("Les paroles et leurs timings sont conservés automatiquement, sans téléchargement supplémentaire à chaque écoute.")}</p>
         </div>
                 {/* Liquid Glass & Playback Preferences */}
         <div className="glass-g1 rounded-2xl p-5 flex flex-col gap-5">
           <h2 className="text-[15.5px] font-semibold text-[#F4F5F7] flex items-center gap-2">
             <Disc3 className="w-4 h-4 text-[#B9C0CA]" />
-            <span>Apparence et lecture</span>
+            <span>{tr("Apparence et lecture")}</span>
           </h2>
 
           <label className="flex items-center justify-between gap-4 cursor-pointer">
             <div>
-              <p className="text-[14px] font-medium text-[#F4F5F7]">
-                Mode économie de ressources
-              </p>
-              <p className="text-[12px] text-[#8E98A6]">
-                Réduit les effets visuels pour préserver les performances.
-              </p>
+              <p className="text-[14px] font-medium text-[#F4F5F7]">{tr("Mode économie de ressources ")}</p>
+              <p className="text-[12px] text-[#8E98A6]">{tr("Réduit les effets visuels pour préserver les performances. ")}</p>
             </div>
             <input
               type="checkbox"
@@ -862,12 +833,8 @@ function CollectionViews({
 
           <label className="flex items-center justify-between gap-4 cursor-pointer">
             <div>
-              <p className="text-[14px] font-medium text-[#F4F5F7]">
-                Afficher la traduction des paroles
-              </p>
-              <p className="text-[12px] text-[#8E98A6]">
-                Affiche la traduction lorsqu’elle est disponible.
-              </p>
+              <p className="text-[14px] font-medium text-[#F4F5F7]">{tr("Afficher la traduction des paroles ")}</p>
+              <p className="text-[12px] text-[#8E98A6]">{tr("Affiche la traduction lorsqu’elle est disponible. ")}</p>
             </div>
             <input
               type="checkbox"
@@ -880,9 +847,7 @@ function CollectionViews({
           </label>
 
           <div>
-            <p className="text-[14px] font-medium text-[#F4F5F7] mb-2">
-              Source de paroles prioritaire
-            </p>
+            <p className="text-[14px] font-medium text-[#F4F5F7] mb-2">{tr("Source de paroles prioritaire ")}</p>
             <div className="flex flex-wrap gap-2">
               {(
                 [
@@ -903,7 +868,7 @@ function CollectionViews({
                       : 'bg-white/[0.04] text-[#B9C0CA] hover:bg-white/[0.08]'
                   }`}
                 >
-                  {label}
+                  {tr(label)}
                 </button>
               ))}
             </div>
@@ -911,20 +876,14 @@ function CollectionViews({
 
           <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between gap-3">
             <div>
-              <p className="text-[13.5px] font-medium text-[#F4F5F7]">
-                Sauvegarder mes données
-              </p>
-              <p className="text-[12px] text-[#8E98A6]">
-                Exporte vos playlists, favoris et réglages hors ligne.
-              </p>
+              <p className="text-[13.5px] font-medium text-[#F4F5F7]">{tr("Sauvegarder mes données ")}</p>
+              <p className="text-[12px] text-[#8E98A6]">{tr("Exporte vos playlists, favoris et réglages hors ligne. ")}</p>
             </div>
             <button
               type="button"
               onClick={onExportBackup}
               className="glass-button h-9 px-3.5 rounded-xl text-[12.5px] font-medium text-white shrink-0 cursor-pointer"
-            >
-              Exporter
-            </button>
+            >{tr("Exporter ")}</button>
           </div>
         </div>
 
@@ -933,7 +892,7 @@ function CollectionViews({
           <div className="glass-g1 rounded-2xl p-5">
             <h2 className="text-[15.5px] font-semibold text-[#F4F5F7] mb-3 flex items-center gap-2">
               <Keyboard className="w-4 h-4 text-[#B9C0CA]" />
-              <span>Raccourcis clavier</span>
+              <span>{tr("Raccourcis clavier")}</span>
             </h2>
             <div className="grid grid-cols-2 gap-2 text-[12.5px] text-[#B9C0CA]">
               {[
@@ -948,7 +907,7 @@ function CollectionViews({
                   key={key}
                   className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.03]"
                 >
-                  <span>{label}</span>
+                  <span>{tr(label)}</span>
                   <kbd className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white/[0.08] text-white">
                     {key}
                   </kbd>

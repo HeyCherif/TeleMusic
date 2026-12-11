@@ -1,20 +1,26 @@
 'use client';
 
+import {tr,useUILanguage} from '@/lib/ui-locale';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import {transitionPlayer} from '@/lib/player-motion';
 import DesktopTitlebar from './DesktopTitlebar';
+import LivingGlass from './LivingGlass';
 import {sanitizeAppearance,fixedThemePalette} from '@/lib/appearance';
 import './appearance.css';
 import './fluid-experience.css';
+import './player-stage-v100.css';
+import './motion-mini-v130.css';
 import MiniPlayer from './MiniPlayer';
 import {useNativeMedia,nativeBridge} from '@/hooks/use-native-media';
 import {useWindowVisible} from '@/hooks/use-window-visible';
 import {restoreSession,SESSION_KEY,type SavedSession} from '@/lib/session-state';
 import {useMusicIntelligence} from '@/hooks/use-music-intelligence';
 import {useLibraryLyrics,lyricsLabels} from '@/hooks/use-library-lyrics';
+import {useAcousticEnrichment} from '@/hooks/use-acoustic-enrichment';
 import CommandSearch from './CommandSearch';
 import CollectionViews from './CollectionViews';
+import CollectionStudio from './CollectionStudio';
 import HomeView from './HomeView';
 import ImmersivePlayer from './ImmersivePlayer';
 import LibraryView from './LibraryView';
@@ -68,9 +74,11 @@ const FALLBACK_COVERS = [
 ];
 
 export default function TeleMusicApp() {
+ useUILanguage();
   // Navigation & overlay state
   const [activeSection, setActiveSection] = useState<NavSection>('home');
-  const [immersiveOpen, setImmersiveOpen] = useState(false);
+  const [immersiveOpen, setImmersiveOpen] = useState(false); const [librarySuspended,setLibrarySuspended]=useState(false);
+  useEffect(()=>{if(!immersiveOpen){setLibrarySuspended(false);return;}let timer=0;const suspend=()=>{const layer=document.querySelector(".tm-player-layer[data-open=true]");if(document.documentElement.dataset.tmPlayerTransition||!layer||Number(getComputedStyle(layer).opacity)<.999){timer=window.setTimeout(suspend,80);return;}setLibrarySuspended(true);};timer=window.setTimeout(suspend,900);return()=>clearTimeout(timer);},[immersiveOpen]); const [lyricsEntry,setLyricsEntry]=useState<{id:string;token:number}|null>(null); const lyricsToken=useRef(0); const [immersiveRetained,setImmersiveRetained]=useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [soundOpen,setSoundOpen]=useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -121,7 +129,7 @@ export default function TeleMusicApp() {
   const engineRef = useRef<SeamlessEngine | null>(null);
   useEffect(()=>{engineRef.current?.setVolume(volume,muted);},[volume,muted]);
   const readAudioTime=useCallback(()=>engineRef.current?.getCurrentTime()??0,[]);
-  const readSpectrum=useCallback((bins:Uint8Array<ArrayBuffer>)=>engineRef.current?.readSpectrum(bins)??0,[]);
+  const readSpectrum=useCallback((bins:Uint8Array<ArrayBuffer>,transient=false,rhythm?:Float32Array)=>engineRef.current?.readSpectrum(bins,transient,rhythm)??0,[]);
   const hiddenGlobalFileInputRef = useRef<HTMLInputElement>(null);
   const librarySearchRef = useRef<HTMLInputElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -173,12 +181,13 @@ export default function TeleMusicApp() {
     return()=>clearTimeout(timer);
   },[liveSound.normalizeVolume,isPlaying,currentTrack?.id,currentTrack?.audioLevel,currentTrack?.audioLevelScanned,onMetadataUpdate]);
   const profileAttempts=useRef(new Set<string>());
+  const profileBusy=useRef(false);const [profileRevision,setProfileRevision]=useState(0);
   useEffect(()=>{
-    const t=currentTrack;
-    if(!networkAllowed||!immersiveOpen||!t||t.isDemo||t.visualizerProfile||t.artist==='Artiste local'||detectVisualizerProfile(t,visualizerPlaylists)!=='standard')return;
+    if(!networkAllowed||profileBusy.current)return;
+    const eligible=(t:Track)=>!t.isDemo&&!t.visualizerProfile&&t.artist!=="Artiste local"&&["standard","anime"].includes(detectVisualizerProfile(t))&&!profileAttempts.current.has(t.id+profileSignature(t))&&!(t.catalogProfileKey===profileSignature(t)&&Date.now()-(t.catalogProfileCheckedAt??0)<7*86400000);
+    const t=currentTrack&&eligible(currentTrack)?currentTrack:localTracks.find(eligible);if(!t)return;
     const key=profileSignature(t),attempt=t.id+key;
-    if(profileAttempts.current.has(attempt)||(t.catalogProfileKey===key&&Date.now()-(t.catalogProfileCheckedAt??0)<7*86400000))return;
-    const timer=window.setTimeout(()=>{profileAttempts.current.add(attempt);void (async()=>{
+    const timer=window.setTimeout(()=>{if(profileBusy.current)return;profileBusy.current=true;profileAttempts.current.add(attempt);void (async()=>{
       try{
         const params=new URLSearchParams({title:t.title,artist:t.artist,album:t.album,duration:String(t.durationSec)});
         const response=await fetch('/api/music/profile?'+params,{signal:AbortSignal.timeout(65000)});
@@ -189,10 +198,10 @@ export default function TeleMusicApp() {
         if(!latest||profileSignature(latest)!==key)return;
         const patch:Partial<Track>={catalogProfile:data.result??undefined,catalogProfileKey:key,catalogProfileCheckedAt:Date.now()};
         if(await libraryRepo.patchLocalTrack(t.id,patch,{title:t.title,artist:t.artist,album:t.album}))onMetadataUpdate(t.id,patch);
-      }catch{/* Preserve normal player on network failure. */}
-    })();},450);
+      }catch{/* Preserve normal player on network failure. */}finally{profileBusy.current=false;setProfileRevision(n=>n+1);}
+    })();},1600);
     return()=>{clearTimeout(timer);};
-  },[networkAllowed,immersiveOpen,currentTrack?.id,currentTrack?.title,currentTrack?.artist,currentTrack?.durationSec,currentTrack?.visualizerProfile,visualizerPlaylists,onMetadataUpdate]);
+  },[networkAllowed,localTracks,profileRevision,currentTrack?.id,currentTrack?.title,currentTrack?.artist,currentTrack?.durationSec,currentTrack?.visualizerProfile,onMetadataUpdate]);
   const scannedGenres=useRef(new Set<string>());
   useEffect(()=>{
     if(!immersiveOpen||!currentTrack||currentTrack.source!=='local'||currentTrack.genreScanned||scannedGenres.current.has(currentTrack.id))return;
@@ -221,6 +230,21 @@ export default function TeleMusicApp() {
   const [amllStatuses,setAmllStatuses]=useState<Record<string,string>>({});
   const amllAttempts=useRef(new Set<string>());
   const [amllRetry,setAmllRetry]=useState(0);
+  const confirmRecognition=useCallback(async(track:Track,match:{title:string;artist:string;provider:string;coverUrl?:string},automatic=false)=>{
+    const saved=await libraryRepo.confirmAcousticMatch(track,match,automatic);
+    setEnhancedLyrics(p=>{const next={...p};delete next[track.id];return next;});
+    setAmllStatuses(p=>({...p,[track.id]:""}));
+    for(const key of amllAttempts.current)if(key.startsWith(track.id+"|"))amllAttempts.current.delete(key);
+    onMetadataUpdate(track.id,saved);retryLibraryLyrics(track.id);
+  },[onMetadataUpdate,retryLibraryLyrics]);
+  const acoustic=useAcousticEnrichment(localTracks,libraryLyricsStates,Boolean(settings.acousticAuto),networkAllowed,confirmRecognition);
+  const editLibraryTrack=useCallback(async(track:Track,edit:import("@/lib/library-studio").LibraryEdit,restore?:boolean)=>{
+    const saved=await libraryRepo.editTrack(track,edit,restore);
+    setEnhancedLyrics(p=>{const next={...p};delete next[track.id];return next;});
+    setAmllStatuses(p=>({...p,[track.id]:""}));
+    for(const key of amllAttempts.current)if(key.startsWith(track.id+"|"))amllAttempts.current.delete(key);
+    onMetadataUpdate(track.id,saved);retryLibraryLyrics(track.id);
+  },[onMetadataUpdate,retryLibraryLyrics]);
   const activeLyrics = useMemo<LyricsDocument | null>(() => {
     if (!currentTrack) return null;
     const customRaw = customLyricsMap[currentTrack.id];
@@ -229,21 +253,24 @@ export default function TeleMusicApp() {
     }
     return enhancedLyrics[currentTrack.id] ?? onlineLyricsMap[currentTrack.id] ?? getDemoLyricsForTrack(currentTrack.id);
   }, [currentTrack, customLyricsMap, onlineLyricsMap,enhancedLyrics]);
+  const recordingEnd=activeLyrics?.recordingDurationSec;
+  useEffect(()=>{if(currentTrack)engineRef.current?.setPlaybackEnd(currentTrack.id,currentTrack.animeOutroSkip!==false&&detectVisualizerProfile(currentTrack)==="anime"&&activeLyrics?.synced&&recordingEnd?recordingEnd:null);},[currentTrack?.id,currentTrack?.animeOutroSkip,recordingEnd,activeLyrics?.synced]);
   useEffect(()=>{
     if(!networkAllowed||!immersiveOpen||!currentTrack||currentTrack.isDemo||settings.preferredLyricsProvider==='local')return;
     const track=currentTrack;
-    if(amllAttempts.current.has(track.id)||activeLyrics?.source==='amll'||customLyricsMap[track.id])return;
+    const attemptKey=track.id+'|'+profileSignature(track)+'|'+(track.recognitionRevision??0);
+    if(amllAttempts.current.has(attemptKey)||activeLyrics?.source==='amll'||customLyricsMap[track.id])return;
     if(activeLyrics?.lines.some(l=>(l.words?.length??0)>1))return;
-    amllAttempts.current.add(track.id);
+    amllAttempts.current.add(attemptKey);
     setAmllStatuses(p=>({...p,[track.id]:'Recherche TTML…'}));
     void (async()=>{
      try{
       const custom=await libraryRepo.getCustomLyrics(track.id);
       if(custom){setAmllStatuses(p=>({...p,[track.id]:''}));return;}
       const cached=await libraryRepo.getOnlineLyrics(track.id);
-      if(cached?.source==='amll'){setEnhancedLyrics(p=>({...p,[track.id]:cached}));setAmllStatuses(p=>({...p,[track.id]:'Mot par mot'}));return;}
+      if(cached?.source==='amll'){const latest=await libraryRepo.getLocalTrack(track.id);if(!latest||(latest.recognitionRevision??0)!==(track.recognitionRevision??0))return;setEnhancedLyrics(p=>({...p,[track.id]:cached}));setAmllStatuses(p=>({...p,[track.id]:'Mot par mot'}));return;}
       const found=await fetchAmll(track);
-      if(found){const best=await libraryRepo.saveOnlineLyrics(track.id,found).catch(()=>found);setEnhancedLyrics(p=>({...p,[track.id]:best}));}
+      if(found){const best=await libraryRepo.saveOnlineLyrics(track.id,found,track.recognitionRevision??0);if(!best)return;setEnhancedLyrics(p=>({...p,[track.id]:best}));}
       setAmllStatuses(p=>({...p,[track.id]:found?'Mot par mot':'TTML non trouvé'}));
      }catch{setAmllStatuses(p=>({...p,[track.id]:'TTML indisponible'}));}
     })();
@@ -290,7 +317,7 @@ export default function TeleMusicApp() {
           setPlayCounts((prev) => ({ ...prev, ...savedCounts }));
         }
         if (savedSettings) {
-          setSettings(savedSettings);
+          setSettings({...DEFAULT_SETTINGS,...savedSettings});
           setVolume(savedSettings.defaultVolume);
         }
       } catch {
@@ -327,34 +354,28 @@ export default function TeleMusicApp() {
     };
   }, [currentTrackId]);
 
-  // Resolve missing artwork in the library one item at a time, prioritizing active playback.
-  const nextArtworkTrack = useMemo(() => localTracks.find(t =>
-    t.coverUrl === UNKNOWN_COVER && t.artist !== 'Artiste local' &&
-    !coverAttempts.current.has([t.id,t.title,t.artist,t.album].join("|"))), [localTracks]);
-  useEffect(() => {
-    if(!networkAllowed||!nextArtworkTrack)return;
-    const track=nextArtworkTrack;
-    const key=[track.id,track.title,track.artist,track.album].join("|");
-    if(coverAttempts.current.has(key))return;
-    coverAttempts.current.add(key);
-    let cancelled = false;
-    void (async () => {
-      try {
-        const found = await fetchCover(track);
-        if (cancelled) return;
-        if (found) {
-          const latest = await libraryRepo.getLocalTrack(track.id);
-          if (!latest || cancelled) return;
-          const patch={coverUrl:found.coverUrl,artworkSource:found.source,artworkReleaseId:found.releaseId};
-          const updated=await libraryRepo.patchLocalTrack(track.id,patch,{title:track.title,artist:track.artist,album:track.album});
-          if(updated)setLocalTracks(prev=>prev.map(t=>t.id===track.id?{...t,...patch}:t));
-        } else {
-          setLocalTracks(prev=>[...prev]);
-        }
-      } catch { /* keep neutral cover; retry on next session */ setLocalTracks(prev=>[...prev]); }
-    })();
-    return () => {cancelled = true;};
-  }, [networkAllowed,nextArtworkTrack?.id,nextArtworkTrack?.title,nextArtworkTrack?.artist,nextArtworkTrack?.album]);
+  const coverBusy=useRef(false);
+  const [coverRevision,setCoverRevision]=useState(0);
+  const coverNetwork=useRef(networkAllowed);coverNetwork.current=networkAllowed;
+  useEffect(()=>{
+    if(!networkAllowed||coverBusy.current)return;
+    const keyFor=(t:Track)=>[t.id,t.title,t.artist,t.album,t.animeIdentity?.anime,t.catalogProfile?.anime,t.youtubeSourceTitle].join("|");
+    const track=localTracks.find(t=>(!t.coverUrl||t.coverUrl===UNKNOWN_COVER)&&(t.artist!=='Artiste local'||detectVisualizerProfile(t)==='anime'||!!t.youtubeVideoId)&&!coverAttempts.current.has(keyFor(t)));
+    if(!track)return;
+    const timer=window.setTimeout(async()=>{
+      if(coverBusy.current||!coverNetwork.current)return;
+      coverBusy.current=true;coverAttempts.current.add(keyFor(track));
+      try{
+        const found=await fetchCover(track);
+        if(!found||!coverNetwork.current)return;
+        const latest=await libraryRepo.getLocalTrack(track.id);
+        if(!latest||(latest.coverUrl&&latest.coverUrl!==UNKNOWN_COVER)||keyFor(latest)!==keyFor(track))return;
+        const patch={coverUrl:found.coverUrl,artworkSource:found.source,artworkReleaseId:found.releaseId,artworkAnime:found.anime,artworkAnimeId:found.animeId};
+        if(await libraryRepo.patchLocalTrack(track.id,patch,{title:track.title,artist:track.artist,album:track.album,recognitionRevision:track.recognitionRevision??0,coverUrl:latest.coverUrl}))onMetadataUpdate(track.id,patch);
+      }catch{}finally{coverBusy.current=false;setCoverRevision(n=>n+1);}
+    },250);
+    return()=>clearTimeout(timer);
+  },[localTracks,networkAllowed,coverRevision,onMetadataUpdate]);
 
   const appearance=sanitizeAppearance(settings.appearance);
   const reduceVisuals=appearance.motion!=="full"||appearance.theme==="oled";
@@ -432,7 +453,7 @@ export default function TeleMusicApp() {
   }, [showToast]);
 
   const loadAndPlayTrack = useCallback(
-    async (trackId: string, nextQueue?: string[], autoPlay = true, startAt=0) => {
+    async (trackId: string, nextQueue?: string[], autoPlay = true, startAt=0, openLyrics=false, selectedSource?:HTMLElement|null) => {
       const target = allTracks.find((t) => t.id === trackId);
       if (!target || !engineRef.current) return;
       const request = ++playbackRequest.current;
@@ -442,14 +463,12 @@ export default function TeleMusicApp() {
       if (target.source === 'local') {
         blob = await libraryRepo.getTrackAudioBlob(target.id);
         if (request !== playbackRequest.current) return;
-        if (!blob) { showToast('Le fichier audio local est indisponible.'); return; }
+        if (!blob) { showToast(tr('Le fichier audio local est indisponible.')); return; }
       }
       if (request !== playbackRequest.current || !engineRef.current) return;
-      if (nextQueue?.length) setQueueIds(nextQueue);
-      setCurrentTrackId(target.id);
-      setDurationSec(target.durationSec);
       const start=Math.max(0,Math.min(startAt,Math.max(0,target.durationSec-1)));
-      setCurrentTimeSec(start);
+      const commitTrack=()=>{if(nextQueue?.length)setQueueIds(nextQueue);setLyricsEntry(openLyrics?{id:target.id,token:++lyricsToken.current}:null);if(openLyrics){setImmersiveRetained(true);setImmersiveOpen(true);setSearchOpen(false);setMobileMenuOpen(false);}setCurrentTrackId(target.id);setDurationSec(target.durationSec);setCurrentTimeSec(start);};
+      if(openLyrics&&!document.querySelector('.tm-player-layer[data-open=true]'))transitionPlayer(commitTrack,settings.ecoMode||sanitizeAppearance(settings.appearance).motion==="off",selectedSource??null);else commitTrack();
 
       const sound=effectiveSound(settings.sound,target,userPlaylists.filter(p=>!p.isDemo&&p.trackIds.includes(target.id)).map(p=>p.name));
       engineRef.current.setSoundSettings(sound);
@@ -468,7 +487,7 @@ export default function TeleMusicApp() {
         setIsPlaying(false);
       }
     },
-    [allTracks, showToast,settings.sound,userPlaylists]
+    [allTracks, showToast,settings.sound,settings.ecoMode,settings.appearance,userPlaylists]
   );
 
   const restoredOnce=useRef(false);
@@ -523,7 +542,7 @@ export default function TeleMusicApp() {
   }, [queueTracks, currentTrackId, shuffle, loadAndPlayTrack]);
 
   const handlePrev = useCallback(() => {
-    if (currentTimeSec > 3 && engineRef.current) {
+    if (readAudioTime() > 3 && engineRef.current) {
       engineRef.current.seek(0);
       return;
     }
@@ -532,7 +551,7 @@ export default function TeleMusicApp() {
     const curIdx = ids.indexOf(currentTrackId);
     const prevIdx = curIdx > 0 ? curIdx - 1 : ids.length - 1;
     loadAndPlayTrack(ids[prevIdx], undefined, true);
-  }, [currentTimeSec, queueTracks, currentTrackId, loadAndPlayTrack]);
+  }, [readAudioTime, queueTracks, currentTrackId, loadAndPlayTrack]);
 
   useEffect(() => {
     handleEndedRef.current = () => {
@@ -607,7 +626,7 @@ export default function TeleMusicApp() {
 
   // Local audio file import -> analyze waveform + persist Blob in IndexedDB
   const handleImportFiles = useCallback(
-    async (fileList: FileList | File[], quiet=false):Promise<string[]> => {
+    async (fileList: FileList | File[], quiet=false, youtube?:{id:string;title:string}):Promise<string[]> => {
       const inputFiles = Array.from(fileList);
       const files = inputFiles.filter(
         (f) =>
@@ -616,7 +635,7 @@ export default function TeleMusicApp() {
       );
 
       if (files.length === 0) {
-        showToast('Aucun fichier audio reconnu.');
+        showToast(tr('Aucun fichier audio reconnu.'));
         return [];
       }
 
@@ -685,6 +704,7 @@ export default function TeleMusicApp() {
           contentHash,
           mimeType: file.type || 'audio/mpeg',
           fileName: file.name,
+          ...(youtube?{youtubeVideoId:youtube.id,youtubeSourceTitle:youtube.title.slice(0,240)}:{}),
           waveform: analyzed.waveform,
           audioLevel:analyzed.audioLevel,
           isDemo: false,
@@ -696,6 +716,8 @@ export default function TeleMusicApp() {
         const embedded=sidecar?await sidecar.text():tags.embeddedLyrics;
         if(embedded?.trim())await libraryRepo.saveCustomLyrics(newTrack.id,embedded);
         newTracksBatch.push(newTrack);importedIds.push(newTrack.id);
+        // Start the normal artwork, metadata and lyric queues immediately, not after a large batch.
+        setLocalTracks(prev=>[newTrack,...prev]);setQueueIds(prev=>[newTrack.id,...prev]);
         if (!firstAddedId) firstAddedId = newTrack.id;
         addedCount += 1;
 
@@ -723,15 +745,14 @@ export default function TeleMusicApp() {
       );
 
       if (newTracksBatch.length > 0) {
-        setLocalTracks((prev) => [...newTracksBatch, ...prev]);
-        setQueueIds((prev) => [...newTracksBatch.map((t) => t.id), ...prev]);
+
         if(!quiet)showToast(
           `${addedCount} fichier${addedCount > 1 ? 's' : ''} audio importé${
             addedCount > 1 ? 's' : ''
           } dans votre bibliothèque.`
         );
       } else if (skippedCount > 0&&!quiet) {
-        showToast('Ce fichier est déjà présent dans votre bibliothèque locale.');
+        showToast(tr('Ce fichier est déjà présent dans votre bibliothèque locale.'));
       }
       return importedIds;
     },
@@ -749,38 +770,41 @@ export default function TeleMusicApp() {
         setCurrentTrackId(DEMO_TRACKS[0].id);
         if(localTracks.length===1)engineRef.current?.loadTrack(DEMO_TRACKS[0],null,0);
       }
-      showToast('Fichier local supprimé de la bibliothèque.');
+      showToast(tr('Fichier local supprimé de la bibliothèque.'));
     },
     [currentTrackId, showToast, localTracks.length]
   );
 
   const handleCreatePlaylist = useCallback(
-    async (name: string, subtitle: string) => {
+    async (name: string, subtitle: string, ids:string[] = []) => {
       const playlist: Playlist = {
-        id: `pl-user-${Date.now()}`,
+        id: "pl-user-"+crypto.randomUUID(),
         name,
         subtitle,
-        coverUrl: FALLBACK_COVERS[userPlaylists.length % FALLBACK_COVERS.length],
-        trackIds: [],
+        coverUrl: UNKNOWN_COVER,
+        trackIds: [...new Set(ids)].filter(id=>allTracks.some(t=>t.id===id)),
         createdAt: Date.now(),
         isDemo: false,
       };
       await libraryRepo.savePlaylist(playlist);
       setUserPlaylists((prev) => [playlist, ...prev]);
       showToast(`Playlist « ${name} » créée.`);
+      return playlist.id;
     },
-    [userPlaylists.length, showToast]
+    [allTracks, showToast]
   );
 
   const handleDeletePlaylist = useCallback(
     async (playlistId: string) => {
       await libraryRepo.deletePlaylist(playlistId);
       setUserPlaylists((prev) => prev.filter((p) => p.id !== playlistId));
-      showToast('Playlist supprimée.');
+      showToast(tr('Playlist supprimée.'));
     },
     [showToast]
   );
 
+  const playlistWrites=useRef<Promise<unknown>>(Promise.resolve());
+  const handleEditPlaylist=useCallback((id:string,patch:Partial<Pick<Playlist,"name"|"subtitle"|"trackIds">>)=>{const work=playlistWrites.current.catch(()=>{}).then(async()=>{const latest=(await libraryRepo.getPlaylists()).find(x=>x.id===id);if(!latest||latest.isDemo)throw Error("Playlist indisponible");const updated={...latest,...patch,...(patch.trackIds?{trackIds:[...new Set(patch.trackIds)]}:{})};await libraryRepo.savePlaylist(updated);setUserPlaylists(prev=>prev.map(p=>p.id===id?updated:p));});playlistWrites.current=work;return work;},[]);
   const handleAddTrackToPlaylist = useCallback(
     async (trackId: string, playlistId: string) => {
       const target = allPlaylists.find((p) => p.id === playlistId);
@@ -836,8 +860,9 @@ export default function TeleMusicApp() {
           if(!res.ok)throw Error('Titre indisponible');
           const blob=await res.blob();
           const name=(item.artist?item.artist+' - ':'')+item.title;
-          const imported=await handleImportFiles([new File([blob],name+'.'+format,{type:blob.type})],true);
+          const imported=await handleImportFiles([new File([blob],name+'.'+format,{type:blob.type})],true,{id:item.id,title:item.title});
           ids.push(...imported);
+          for(const trackId of imported){const track=await libraryRepo.getLocalTrack(trackId);if(!track||track.youtubeVideoId)continue;const patch={youtubeVideoId:item.id,youtubeSourceTitle:String(item.title).slice(0,240)};if(await libraryRepo.patchLocalTrack(trackId,patch))onMetadataUpdate(trackId,patch);}
           if(!imported.length)failed++;
         }catch{failed++;}
         update({progress:Math.round((i+1)/total*100)});
@@ -854,12 +879,15 @@ export default function TeleMusicApp() {
       return {ok:unique.length>0,message};
     }catch(e){const message=e instanceof Error?e.message:'Import impossible.';update({status:'error',message});return {ok:false,message};}
     finally{activeOnlineImport.current=null;stopOnlineImport.current=false;}
-  },[handleImportFiles]);
+  },[handleImportFiles,onMetadataUpdate]);
+  const videoAttempt=useRef(new Set<string>()),videoBusy=useRef(false);
+  const [videoRevision,setVideoRevision]=useState(0);
+  useEffect(()=>{if(!networkAllowed)return;let canceled=false;const timer=window.setTimeout(async()=>{if(activeOnlineImport.current||videoBusy.current){if(!canceled)setVideoRevision(n=>n+1);return;}const t=localTracks.find(t=>t.youtubeVideoId&&detectVisualizerProfile(t)==="anime"&&!t.animeVideoAvailable&&!videoAttempt.current.has(t.id));if(!t)return;videoAttempt.current.add(t.id);videoBusy.current=true;try{if(!await libraryRepo.getAnimeVideo(t.id)){const res=await fetch("/api/music/download",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:t.youtubeVideoId,format:"mp4",authorized:true}),signal:AbortSignal.timeout(190000)});if(!res.ok)throw Error("Video unavailable");const blob=await res.blob();if(!await libraryRepo.getAnimeVideo(t.id))await libraryRepo.saveAnimeVideo(t.id,new File([blob],t.title+".mp4",{type:"video/mp4"}));}const patch={animeVideoAvailable:true};if(await libraryRepo.patchLocalTrack(t.id,patch))onMetadataUpdate(t.id,patch);}catch{}finally{videoBusy.current=false;setVideoRevision(n=>n+1);}},1500);return()=>{canceled=true;clearTimeout(timer);};},[localTracks,networkAllowed,videoRevision,onMetadataUpdate]);
   const handleToggleJobPause=useCallback((id:string)=>{
-    if(activeOnlineImport.current===id){stopOnlineImport.current=true;showToast('Arrêt après le morceau en cours.');}
+    if(activeOnlineImport.current===id){stopOnlineImport.current=true;showToast(tr('Arrêt après le morceau en cours.'));}
   },[showToast]);
   const handlePauseAllJobs=useCallback(()=>{
-    if(activeOnlineImport.current){stopOnlineImport.current=true;showToast('Arrêt après le morceau en cours.');}
+    if(activeOnlineImport.current){stopOnlineImport.current=true;showToast(tr('Arrêt après le morceau en cours.'));}
   },[showToast]);
 
   const handleUpdateSettings = useCallback((patch: Partial<AppSettings>) => {
@@ -896,12 +924,12 @@ export default function TeleMusicApp() {
     a.download = 'telemusic-backup.json';
     a.click();
     URL.revokeObjectURL(url);
-    showToast('Sauvegarde exportée.');
+    showToast(tr('Sauvegarde exportée.'));
   }, [settings, favoriteIds, playCounts, allPlaylists, localTracks, showToast]);
 
-  const changeImmersive=useCallback((next:boolean)=>{
+  const changeImmersive=useCallback((next:boolean,source?:HTMLElement|null)=>{
     if(next===immersiveOpen||!currentTrack)return;
-    transitionPlayer(()=>setImmersiveOpen(next),settings.ecoMode||appearance.motion==="off");
+    transitionPlayer(()=>{if(next){setImmersiveRetained(true);setLyricsEntry({id:currentTrack.id,token:++lyricsToken.current});}setImmersiveOpen(next);},settings.ecoMode||appearance.motion==="off",source);
   },[immersiveOpen,currentTrack,settings.ecoMode,appearance.motion]);
 
   // Global keyboard shortcuts (Space, Ctrl+K, Ctrl+F, ArrowLeft/Right, M, L, Escape)
@@ -966,19 +994,26 @@ export default function TeleMusicApp() {
     handleToggleMute,
   ]);
 
+  useEffect(()=>{
+    const publish=()=>nativeBridge()?.postMessage('discord:update:'+JSON.stringify({enabled:Boolean(settings.discordPresence)&&!settings.offlineMode,title:isPlaying&&settings.discordPresence?currentTrack?.title||'':'',artist:isPlaying&&settings.discordPresence?currentTrack?.artist||'':'',position:readAudioTime(),duration:durationSec}));
+    publish();const timer=window.setInterval(publish,15000);return()=>clearInterval(timer);
+  },[settings.discordPresence,settings.offlineMode,currentTrack?.id,currentTrack?.title,currentTrack?.artist,isPlaying,durationSec,seekRevision,readAudioTime]);
   const mini=useNativeMedia(currentTrack,isPlaying,durationSec,currentTimeSec,{play:()=>{if(!isPlaying)void handleTogglePlay();},pause:()=>{if(isPlaying)void handleTogglePlay();},toggle:()=>void handleTogglePlay(),prev:handlePrev,next:handleNext,seek:handleSeek,read:readAudioTime});
   const windowVisible=useWindowVisible();
-  const playFromView=useCallback((id:string,q?:string[])=>void loadAndPlayTrack(id,q,true),[loadAndPlayTrack]);
+  const sourceForTrack=useCallback((id:string)=>{const row=[...document.querySelectorAll<HTMLElement>("[data-tm-track-id]")].find(el=>el.dataset.tmTrackId===id&&el.getBoundingClientRect().width>0);const img=row?.querySelector("img");return img?.parentElement??null;},[]);
+  const playFromView=useCallback((id:string,q?:string[],source?:HTMLElement|null)=>void loadAndPlayTrack(id,q,true,0,true,source===undefined?sourceForTrack(id):source),[loadAndPlayTrack,sourceForTrack]);
+  const toggleFromView=useCallback(()=>{if(!isPlaying&&currentTrack){transitionPlayer(()=>{setLyricsEntry({id:currentTrack.id,token:++lyricsToken.current});setImmersiveRetained(true);setImmersiveOpen(true);},settings.ecoMode||appearance.motion==="off",sourceForTrack(currentTrack.id));}void handleTogglePlay();},[isPlaying,currentTrack,handleTogglePlay,sourceForTrack,settings.ecoMode,appearance.motion]);
   const openImport=useCallback(()=>hiddenGlobalFileInputRef.current?.click(),[]);
   const openMobile=useCallback(()=>setMobileMenuOpen(true),[]);
   const closeMobile=useCallback(()=>setMobileMenuOpen(false),[]);
   const openSearch=useCallback(()=>setSearchOpen(true),[]);
   const closeSearch=useCallback(()=>setSearchOpen(false),[]);
-  const openImmersive=useCallback(()=>changeImmersive(true),[changeImmersive]);
+  useEffect(()=>{if(!libraryHydrated)return;const timer=window.setTimeout(()=>{setImmersiveRetained(true);void import("./AmllStage");void import("./AmllBackdrop");void import("./FunkReactor");},1200);return()=>clearTimeout(timer);},[libraryHydrated]);
+  const openImmersive=useCallback((source?:HTMLElement|null)=>changeImmersive(true,source),[changeImmersive]);
   const mainScrollRef=useRef<HTMLElement>(null);
   const savedScroll=useRef<Partial<Record<NavSection,number>>>({});
   useLayoutEffect(()=>{if(!immersiveOpen&&!mini&&mainScrollRef.current)mainScrollRef.current.scrollTop=savedScroll.current[activeSection]??0;},[activeSection,immersiveOpen,mini]);
-  const navigate=useCallback((sec:NavSection)=>{setImmersiveOpen(false);setActiveSection(sec);},[]);
+  const navigate=useCallback((sec:NavSection)=>{setImmersiveOpen(false);setActiveSection(sec==="downloads"?"import":sec);},[]);
   const visibleImportJobs = useMemo(()=>localTracks.length?importJobs.filter(j=>!j.isDemo):importJobs,[localTracks.length,importJobs]);
   const activeDownloadCount = visibleImportJobs.filter(
     (j) => j.status !== 'completed'
@@ -991,14 +1026,14 @@ export default function TeleMusicApp() {
       <div
         aria-hidden="true"
         className={`ambient-backdrop ${
-          immersiveOpen ? 'ambient-backdrop-immersive' : ''
+          ''
         }`}
       />
 
-      <div className="tm-window-frame relative z-10 flex flex-1 min-h-0 flex-col overflow-hidden">
-      <DesktopTitlebar />
+      <LivingGlass enabled={windowVisible&&!settings.ecoMode&&appearance.motion==="full"&&appearance.theme!=="oled"&&!immersiveOpen&&!mini} playing={isPlaying} readSpectrum={readSpectrum}/><div className="tm-window-frame relative z-10 flex flex-1 min-h-0 flex-col overflow-hidden">
+      <DesktopTitlebar playing={isPlaying} animateLogo={windowVisible&&!settings.ecoMode&&appearance.motion!=="off"} readSpectrum={readSpectrum}/>
 
-      {mini?<MiniPlayer track={currentTrack} playing={isPlaying} position={currentTimeSec} duration={durationSec} muted={muted} onToggle={handleTogglePlay} onPrev={handlePrev} onNext={handleNext} onSeek={handleSeek} onMute={handleToggleMute} volume={volume} onVolume={handleVolumeChange} onFavorite={handleToggleFavorite} onSound={()=>setSoundOpen(true)}/>:<>
+      {mini?<MiniPlayer readSpectrum={readSpectrum} animateLogo={windowVisible&&!settings.ecoMode&&appearance.motion!=="off"} track={currentTrack} playing={isPlaying} position={currentTimeSec} duration={durationSec} muted={muted} onToggle={handleTogglePlay} onPrev={handlePrev} onNext={handleNext} onSeek={handleSeek} onMute={handleToggleMute} volume={volume} onVolume={handleVolumeChange} onFavorite={handleToggleFavorite} onSound={()=>setSoundOpen(true)}/>:<>
       {/* Hidden global audio file importer */}
       <input
         ref={hiddenGlobalFileInputRef}
@@ -1006,7 +1041,7 @@ export default function TeleMusicApp() {
         multiple
         accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg,.opus,.aac,.lrc,.ttml"
         className="hidden"
-        aria-label="Importer des fichiers audio locaux"
+        aria-label={tr("Importer des fichiers audio locaux")}
         onChange={(e) => {
           if (e.target.files && e.target.files.length > 0) {
             handleImportFiles(e.target.files);
@@ -1017,32 +1052,149 @@ export default function TeleMusicApp() {
 
       {/* Unified Liquid Glass Desktop Shell */}
       <div className="tm-content-frame relative flex-1 min-h-0 flex">
-        <div className="tm-content-shell flex-1 min-h-0 flex overflow-hidden relative">
+        <div className="tm-content-shell tm-library-surface flex-1 min-h-0 flex overflow-hidden" data-open={immersiveOpen?"true":"false"} data-suspended={immersiveOpen&&librarySuspended?"true":"false"} inert={immersiveOpen} aria-hidden={immersiveOpen}>
           {/* Persistent Sidebar */}
-          {!immersiveOpen && <Sidebar
+          <Sidebar
             activeSection={activeSection}
             onSelectSection={navigate}
             downloadCount={activeDownloadCount}
             localTrackCount={localTracks.length}
             mobileOpen={mobileMenuOpen}
             onCloseMobile={closeMobile}
-          />}
+          />
 
           {/* Main content and playback share a single continuous column */}
           <div className="tm-main-column flex-1 min-w-0 min-h-0 flex flex-col relative">
-          <main key={immersiveOpen?"immersive":activeSection} ref={mainScrollRef} onScroll={e=>{if(!immersiveOpen)savedScroll.current[activeSection]=e.currentTarget.scrollTop;}} className={`flex-1 min-w-0 min-h-0 glass-scroll relative ${immersiveOpen ? "overflow-hidden" : "overflow-y-auto px-4 sm:px-7 pt-4 sm:pt-5"}`}>
-              {immersiveOpen && currentTrack ? (
-                <ImmersivePlayer
+          <main key={activeSection} ref={mainScrollRef} onScroll={e=>{if(!immersiveOpen)savedScroll.current[activeSection]=e.currentTarget.scrollTop;}} className="flex-1 min-w-0 min-h-0 glass-scroll relative overflow-y-auto px-4 sm:px-7 pt-4 sm:pt-5">
+              
+                <div key={activeSection} data-section={activeSection} className="tm-page-enter">
+                  {activeSection === 'home' && (
+                    <HomeView
+                      smartMixes={smartMixes}
+                      tracks={allTracks}
+                      playlists={allPlaylists}
+                      currentTrackId={currentTrackId}
+                      isPlaying={isPlaying}
+                      onPlayTrack={playFromView}
+                      onTogglePlay={toggleFromView}
+                      onToggleFavorite={handleToggleFavorite}
+                      onOpenImmersive={openImmersive}
+                      onOpenSearch={openSearch}
+                      onNavigate={navigate}
+                      onTriggerImport={openImport}
+                      onOpenMobileMenu={openMobile}
+                    />
+                  )}
+
+                  {(activeSection === 'library' ||
+                    activeSection === 'import') && (
+                    <LibraryView
+                      tracks={allTracks}
+                      lyricsStates={libraryLyricsStates}
+                      metadataSearching={metadataSearching}
+                      onRetryMetadata={retryMetadata}
+                      recognitionOnline={networkAllowed}
+                      acousticAuto={Boolean(settings.acousticAuto)}
+                      acousticProgress={acoustic.progress?.title??null}
+                      onAcousticAuto={enabled=>handleUpdateSettings({acousticAuto:enabled})}
+                      onConfirmRecognition={confirmRecognition}
+                      onEditTrack={editLibraryTrack}
+                      onRetryMissingLyrics={retryMissingLyrics}
+                      playlists={allPlaylists}
+                      importJobs={visibleImportJobs}
+                      currentTrackId={currentTrackId}
+                      isPlaying={isPlaying}
+                      initialTab={
+                        activeSection === 'import' ? 'youtube' : 'local'
+                      }
+                      onNavigateImport={()=>navigate("import")}
+                      onNavigateLibrary={()=>navigate("library")}
+                      searchInputRef={librarySearchRef}
+                      onPlayTrack={playFromView}
+                      onTogglePlay={toggleFromView}
+                      onToggleFavorite={handleToggleFavorite}
+                      onImportFiles={handleImportFiles}
+                      onDeleteLocalTrack={handleDeleteLocalTrack}
+                      onAddTrackToPlaylist={handleAddTrackToPlaylist}
+                      onAddYouTubePreviewJob={handleAddYouTubePreviewJob}
+                      onToggleJobPause={handleToggleJobPause}
+                      onPauseAllJobs={handlePauseAllJobs}
+                      onOpenMobileMenu={openMobile}
+                    />
+                  )}
+
+                  {activeSection !== 'home' &&
+                    activeSection !== 'library' &&
+                    activeSection !== 'import' && (
+                      (activeSection==="playlists"||activeSection==="albums"||activeSection==="artists")?<CollectionStudio online={networkAllowed} section={activeSection} tracks={allTracks} playlists={allPlaylists} currentTrackId={currentTrackId} onPlayTrack={playFromView} onCreatePlaylist={handleCreatePlaylist} onEditPlaylist={handleEditPlaylist} onDeletePlaylist={handleDeletePlaylist} onOpenMobileMenu={openMobile}/>:<CollectionViews
+                        listeningHistory={listeningHistory}
+                        section={activeSection}
+                        tracks={allTracks}
+                        playlists={allPlaylists}
+                        importJobs={visibleImportJobs}
+                        settings={settings}
+                        currentTrackId={currentTrackId}
+                        isPlaying={isPlaying}
+                        onPlayTrack={playFromView}
+                        onTogglePlay={toggleFromView}
+                        onToggleFavorite={handleToggleFavorite}
+                        onCreatePlaylist={handleCreatePlaylist}
+                        onDeletePlaylist={handleDeletePlaylist}
+                        onUpdateSettings={handleUpdateSettings}
+                        onExportBackup={handleExportBackup}
+                        onTriggerImport={openImport}
+                        onOpenMobileMenu={openMobile}
+                      />
+                    )}
+                </div>
+          </main>
+      {/* Integrated SoundGlass playback console */}
+      <SoundGlassDock
+        track={currentTrack}
+        isPlaying={isPlaying}
+        currentTimeSec={currentTimeSec}
+        durationSec={durationSec}
+        volume={volume}
+        muted={muted}
+        shuffle={shuffle}
+        repeat={repeat}
+        immersiveOpen={immersiveOpen}
+        onOpenSound={()=>setSoundOpen(true)}
+        queueTracks={queueTracks}
+        onTogglePlay={handleTogglePlay}
+        onPrev={handlePrev}
+        onNext={handleNext}
+        onSeek={handleSeek}
+        onVolumeChange={handleVolumeChange}
+        onToggleMute={handleToggleMute}
+        onToggleShuffle={() => setShuffle((prev) => !prev)}
+        onCycleRepeat={() =>
+          setRepeat((prev) =>
+            prev === 'off' ? 'all' : prev === 'all' ? 'one' : 'off'
+          )
+        }
+        onToggleFavorite={handleToggleFavorite}
+        onToggleImmersive={() => changeImmersive(!immersiveOpen)}
+        onPlayFromQueue={(id) => loadAndPlayTrack(id, undefined, true,0,true)}
+      />
+          </div>
+        </div>
+        {(immersiveOpen||immersiveRetained)&&currentTrack&&<div className="tm-player-layer" data-open={immersiveOpen?"true":"false"} inert={!immersiveOpen} aria-hidden={!immersiveOpen}>
+
+                <ImmersivePlayer networkAllowed={networkAllowed}
                   key="immersive"
+                  active={immersiveOpen}
+                  lyricsEntryToken={lyricsEntry?.id===currentTrack.id?lyricsEntry.token:0}
                   track={currentTrack}
                   onOpenSound={()=>setSoundOpen(true)}
                   onClassifyTrack={changeTrackProfile}
+                  onToggleAnimeOutro={()=>{const patch={animeOutroSkip:currentTrack.animeOutroSkip===false};void libraryRepo.patchLocalTrack(currentTrack.id,patch).then(ok=>{if(ok)onMetadataUpdate(currentTrack.id,patch);});}}
                   visualizerPlaylists={visualizerPlaylists}
                   lyrics={activeLyrics}
                   readAudioTime={readAudioTime}
                   readSpectrum={readSpectrum}
                   amllStatus={amllStatuses[currentTrack.id]||""}
-                  onRetryAmll={()=>{if(!networkAllowed){showToast('Les recherches en ligne sont suspendues.');return;}amllAttempts.current.delete(currentTrack.id);setAmllRetry(n=>n+1);}}
+                  onRetryAmll={()=>{if(!networkAllowed){showToast('Les recherches en ligne sont suspendues.');return;}for(const key of amllAttempts.current)if(key.startsWith(currentTrack.id+'|'))amllAttempts.current.delete(key);setAmllRetry(n=>n+1);}}
                   ecoMode={settings.ecoMode}
                   reduceVisuals={reduceVisuals}
                   lyricsStatus={lyricsStatus}
@@ -1074,112 +1226,7 @@ export default function TeleMusicApp() {
                   }
                   onImportLyricsFile={handleImportLyricsFile}
                 />
-              ) : (
-                <div key={activeSection} data-section={activeSection} className="tm-page-enter">
-                  {activeSection === 'home' && (
-                    <HomeView
-                      smartMixes={smartMixes}
-                      tracks={allTracks}
-                      playlists={allPlaylists}
-                      currentTrackId={currentTrackId}
-                      isPlaying={isPlaying}
-                      onPlayTrack={playFromView}
-                      onTogglePlay={handleTogglePlay}
-                      onToggleFavorite={handleToggleFavorite}
-                      onOpenImmersive={openImmersive}
-                      onOpenSearch={openSearch}
-                      onNavigate={navigate}
-                      onTriggerImport={openImport}
-                      onOpenMobileMenu={openMobile}
-                    />
-                  )}
-
-                  {(activeSection === 'library' ||
-                    activeSection === 'import') && (
-                    <LibraryView
-                      tracks={allTracks}
-                      lyricsStates={libraryLyricsStates}
-                      metadataSearching={metadataSearching}
-                      onRetryMetadata={retryMetadata}
-                      onRetryMissingLyrics={retryMissingLyrics}
-                      playlists={allPlaylists}
-                      importJobs={visibleImportJobs}
-                      currentTrackId={currentTrackId}
-                      isPlaying={isPlaying}
-                      initialTab={
-                        activeSection === 'import' ? 'youtube' : 'local'
-                      }
-                      searchInputRef={librarySearchRef}
-                      onPlayTrack={playFromView}
-                      onTogglePlay={handleTogglePlay}
-                      onToggleFavorite={handleToggleFavorite}
-                      onImportFiles={handleImportFiles}
-                      onDeleteLocalTrack={handleDeleteLocalTrack}
-                      onAddTrackToPlaylist={handleAddTrackToPlaylist}
-                      onAddYouTubePreviewJob={handleAddYouTubePreviewJob}
-                      onToggleJobPause={handleToggleJobPause}
-                      onPauseAllJobs={handlePauseAllJobs}
-                      onOpenMobileMenu={openMobile}
-                    />
-                  )}
-
-                  {activeSection !== 'home' &&
-                    activeSection !== 'library' &&
-                    activeSection !== 'import' && (
-                      <CollectionViews
-                        listeningHistory={listeningHistory}
-                        section={activeSection}
-                        tracks={allTracks}
-                        playlists={allPlaylists}
-                        importJobs={visibleImportJobs}
-                        settings={settings}
-                        currentTrackId={currentTrackId}
-                        isPlaying={isPlaying}
-                        onPlayTrack={playFromView}
-                        onTogglePlay={handleTogglePlay}
-                        onToggleFavorite={handleToggleFavorite}
-                        onCreatePlaylist={handleCreatePlaylist}
-                        onDeletePlaylist={handleDeletePlaylist}
-                        onUpdateSettings={handleUpdateSettings}
-                        onExportBackup={handleExportBackup}
-                        onTriggerImport={openImport}
-                        onOpenMobileMenu={openMobile}
-                      />
-                    )}
-                </div>
-              )}
-          </main>
-      {/* Integrated SoundGlass playback console */}
-      {!immersiveOpen && <SoundGlassDock
-        track={currentTrack}
-        isPlaying={isPlaying}
-        currentTimeSec={currentTimeSec}
-        durationSec={durationSec}
-        volume={volume}
-        muted={muted}
-        shuffle={shuffle}
-        repeat={repeat}
-        immersiveOpen={immersiveOpen}
-        onOpenSound={()=>setSoundOpen(true)}
-        queueTracks={queueTracks}
-        onTogglePlay={handleTogglePlay}
-        onPrev={handlePrev}
-        onNext={handleNext}
-        onSeek={handleSeek}
-        onVolumeChange={handleVolumeChange}
-        onToggleMute={handleToggleMute}
-        onToggleShuffle={() => setShuffle((prev) => !prev)}
-        onCycleRepeat={() =>
-          setRepeat((prev) =>
-            prev === 'off' ? 'all' : prev === 'all' ? 'one' : 'off'
-          )
-        }
-        onToggleFavorite={handleToggleFavorite}
-        onToggleImmersive={() => changeImmersive(!immersiveOpen)}
-        onPlayFromQueue={(id) => loadAndPlayTrack(id, undefined, true)}
-      />}
-          </div>
-        </div>
+        </div>}
       </div>
       </>}
 

@@ -1,5 +1,6 @@
 'use client';
 
+import {tr,useUILanguage} from '@/lib/ui-locale';
 import React, { useRef, useState } from 'react';
 import Image from 'next/image';
 import {
@@ -73,6 +74,7 @@ export default function SoundGlassDock({
   onToggleImmersive,
   onPlayFromQueue,
 }: SoundGlassDockProps) {
+ useUILanguage();
   const [queueOpen, setQueueOpen] = useState(false);
   const [hoverProgress, setHoverProgress] = useState<number | null>(null);
   const [isScrubbing, setIsScrubbing] = useState(false);
@@ -132,16 +134,15 @@ export default function SoundGlassDock({
               transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
               className="tm-dock-queue absolute right-0 w-[320px] max-w-full rounded-2xl glass-g3 p-3.5 shadow-2xl"
               role="region"
-              aria-label="File de lecture"
+              aria-label={tr("File de lecture")}
             >
               <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-white/[0.08]">
-                <span className="text-[13.5px] font-medium text-[#F4F5F7]">
-                  File de lecture ({queueTracks.length})
+                <span className="text-[13.5px] font-medium text-[#F4F5F7]">{tr("File de lecture (")}{queueTracks.length})
                 </span>
                 <button
                   type="button"
                   onClick={() => setQueueOpen(false)}
-                  aria-label="Fermer la file de lecture"
+                  aria-label={tr("Fermer la file de lecture")}
                   className="w-7 h-7 rounded-lg flex items-center justify-center text-[#8E98A6] hover:text-white hover:bg-white/10 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -200,7 +201,7 @@ export default function SoundGlassDock({
 
         {/* Integrated playback console */}
         <footer
-          aria-label="Lecteur audio SoundGlass"
+          aria-label={tr("Lecteur audio SoundGlass")}
           className="tm-dock-console"
         >
           {/* Left: Track Info + Favorite */}
@@ -210,8 +211,8 @@ export default function SoundGlassDock({
               onClick={onToggleImmersive}
               aria-label={
                 immersiveOpen
-                  ? 'Réduire le lecteur immersif'
-                  : 'Ouvrir le lecteur immersif avec paroles'
+                  ? tr('Réduire le lecteur immersif')
+                  : tr('Ouvrir le lecteur immersif avec paroles')
               }
               data-tm-shared-cover
               className="group relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl overflow-hidden shrink-0 border border-white/15 bg-[#1B2027] shadow-md cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
@@ -244,7 +245,7 @@ export default function SoundGlassDock({
               </button>
               <p className="text-[12px] text-[#8E98A6] truncate mt-0.5">
                 {track.artist}
-                {track.isDemo ? ' · Démo' : ' · Local'}
+                {track.isDemo ? tr(' · Démo') : tr(' · Local')}
               </p>
             </div>
 
@@ -253,8 +254,8 @@ export default function SoundGlassDock({
               onClick={() => onToggleFavorite(track.id)}
               aria-label={
                 track.favorite
-                  ? 'Retirer des favoris'
-                  : 'Ajouter aux favoris'
+                  ? tr('Retirer des favoris')
+                  : tr('Ajouter aux favoris')
               }
               className={`hidden sm:flex w-8 h-8 rounded-full items-center justify-center transition-colors shrink-0 cursor-pointer ${
                 track.favorite
@@ -274,7 +275,7 @@ export default function SoundGlassDock({
             <button
               type="button"
               onClick={onToggleShuffle}
-              aria-label="Lecture aléatoire"
+              aria-label={tr("Lecture aléatoire")}
               aria-pressed={shuffle}
               className={`hidden sm:flex w-8 h-8 rounded-full items-center justify-center transition-colors cursor-pointer ${
                 shuffle
@@ -288,7 +289,7 @@ export default function SoundGlassDock({
             <button
               type="button"
               onClick={onPrev}
-              aria-label="Piste précédente"
+              aria-label={tr("Piste précédente")}
               className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-[#D5DBE3] hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
             >
               <SkipBack className="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px] fill-current" />
@@ -297,7 +298,7 @@ export default function SoundGlassDock({
             <button
               type="button"
               onClick={onTogglePlay}
-              aria-label={isPlaying ? 'Mettre en pause' : 'Lire'}
+              aria-label={isPlaying ? tr('Mettre en pause') : tr('Lire')}
               className="w-10 h-10 sm:w-11 sm:h-11 rounded-full tm-dock-play glass-button flex items-center justify-center text-white cursor-pointer"
               style={{
                 boxShadow: isPlaying
@@ -317,7 +318,7 @@ export default function SoundGlassDock({
             <button
               type="button"
               onClick={onNext}
-              aria-label="Piste suivante"
+              aria-label={tr("Piste suivante")}
               className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-[#D5DBE3] hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
             >
               <SkipForward className="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px] fill-current" />
@@ -326,7 +327,7 @@ export default function SoundGlassDock({
             <button
               type="button"
               onClick={onCycleRepeat}
-              aria-label={`Répétition : ${repeat}`}
+              aria-label={(tr("Répétition : ")+String(repeat)+tr(""))}
               aria-pressed={repeat !== 'off'}
               className={`hidden sm:flex w-8 h-8 rounded-full items-center justify-center transition-colors cursor-pointer ${
                 repeat !== 'off'
@@ -414,7 +415,7 @@ export default function SoundGlassDock({
                 step={0.5}
                 value={Math.min(currentTimeSec, safeDuration)}
                 onChange={(e) => onSeek(Number(e.target.value))}
-                aria-label="Position de lecture"
+                aria-label={tr("Position de lecture")}
                 className="sr-only"
               />
             </div>
@@ -430,12 +431,12 @@ export default function SoundGlassDock({
 
           {/* Right: Volume + Lyrics Immersive + Queue */}
           <div className="tm-dock-actions flex items-center justify-end gap-1 sm:gap-2 shrink-0">
-            <button type="button" onClick={onOpenSound} title="Réglages audio" aria-label="Réglages audio" className="tm-dock-eq w-8 h-8 rounded-lg flex items-center justify-center text-white/65 hover:text-white hover:bg-white/10"><SlidersHorizontal size={16}/></button>
+            <button type="button" onClick={onOpenSound} title={tr("Réglages audio")} aria-label={tr("Réglages audio")} className="tm-dock-eq w-8 h-8 rounded-lg flex items-center justify-center text-white/65 hover:text-white hover:bg-white/10"><SlidersHorizontal size={16}/></button>
             <div className="tm-dock-volume flex items-center gap-2 mr-1">
               <button
                 type="button"
                 onClick={onToggleMute}
-                aria-label={muted ? 'Réactiver le son' : 'Couper le son'}
+                aria-label={muted ? tr('Réactiver le son') : tr('Couper le son')}
                 className="w-8 h-8 rounded-lg flex items-center justify-center text-[#B9C0CA] hover:text-white hover:bg-white/[0.07] transition-colors cursor-pointer"
               >
                 {muted || volume === 0 ? (
@@ -451,7 +452,7 @@ export default function SoundGlassDock({
                 step={0.01}
                 value={muted ? 0 : volume}
                 onChange={(e) => onVolumeChange(Number(e.target.value))}
-                aria-label="Volume"
+                aria-label={tr("Volume")}
                 className="tm-dock-volume-slider glass-range w-20"
               />
             </div>
@@ -459,7 +460,7 @@ export default function SoundGlassDock({
             <button
               type="button"
               onClick={onToggleImmersive}
-              aria-label="Lecteur immersif et paroles"
+              aria-label={tr("Lecteur immersif et paroles")}
               aria-pressed={immersiveOpen}
               className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
                 immersiveOpen
@@ -473,7 +474,7 @@ export default function SoundGlassDock({
             <button
               type="button"
               onClick={() => setQueueOpen((prev) => !prev)}
-              aria-label="Afficher la file de lecture"
+              aria-label={tr("Afficher la file de lecture")}
               aria-expanded={queueOpen}
               className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
                 queueOpen

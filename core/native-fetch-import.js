@@ -2,7 +2,7 @@
 const host=window.chrome?.webview;
 if(host&&window.__TELEMUSIC_DESKTOP__){
  const original=window.fetch.bind(window),pending=new Map();
- const allowed=new Set(['lyrics','cover','amll','metadata','profile','romaji','playlist','download']);
+ const allowed=new Set(['lyrics','cover','amll','metadata','profile','romaji','artist','recognize','playlist','download','animevideo']);
  host.addEventListener('message',e=>{
   if(typeof e.data!=='string'||!e.data.startsWith('core:response:'))return;
   try{const msg=JSON.parse(e.data.slice(14)),job=pending.get(msg.id);if(job)job.finish(msg);else if(msg.data?.token)host.postMessage("core:release:"+msg.data.token);}catch{}
@@ -27,18 +27,18 @@ if(host&&window.__TELEMUSIC_DESKTOP__){
     if(kind==='download'&&msg.status===200){
      const data=msg.data,token=data?.token;
      try{
-      if(!/^[a-f0-9]{32}$/.test(token)||!new RegExp('^/__audio/[a-f0-9]{32}/'+token+'/audio\\.(mp3|wav)$').test(data.url))throw Error('Invalid audio address');
+      if(!/^[a-f0-9]{32}$/.test(token)||!new RegExp('^/__audio/[a-f0-9]{32}/'+token+'/audio\\.(mp3|wav|mp4)$').test(data.url))throw Error('Invalid audio address');
       const response=await original(new URL(data.url,location.href),{cache:'no-store',signal});
       if(!response.ok)throw Error('Audio unavailable');
       const blob=await response.blob();
       if(blob.size!==data.size)throw Error('Incomplete audio');
-      resolve(new Response(blob,{status:200,headers:{'Content-Type':data.url.endsWith('.wav')?'audio/wav':'audio/mpeg'}}));
+      resolve(new Response(blob,{status:200,headers:{'Content-Type':data.url.endsWith('.mp4')?'video/mp4':data.url.endsWith('.wav')?'audio/wav':'audio/mpeg'}}));
      }catch(e){reject(e);}finally{if(token)host.postMessage('core:release:'+token);}
      return;
     }
     resolve(new Response(JSON.stringify(msg.data??{}),{status:msg.status>=200&&msg.status<=599?msg.status:503,headers:{'Content-Type':'application/json'}}));}});
    signal?.addEventListener('abort',abort,{once:true});timer=setTimeout(abort,kind==="download"?190000:kind==="playlist"?100000:70000);
-   host.postMessage((kind==='playlist'||kind==='download'?'core:import:':'core:request:')+JSON.stringify({id,kind,method,query:url.search.slice(1),body}));
+   host.postMessage((kind==='playlist'||kind==='download'||kind==='animevideo'?'core:import:':'core:request:')+JSON.stringify({id,kind,method,query:url.search.slice(1),body}));
   });
  };
 }

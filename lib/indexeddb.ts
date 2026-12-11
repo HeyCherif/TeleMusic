@@ -1,4 +1,7 @@
 import {preferCachedLyrics} from './lyrics-cache';
+import {libraryEditPatch,type LibraryEdit} from './library-studio';
+import {canAutoAccept,missingCover} from './acoustic-enrichment';
+import {acousticCorrection,sameAcousticIdentity,type AcousticMatch} from './acoustic-correction';
 import type { AppSettings, LibraryRepository, LyricsDocument, Playlist, Track } from './types';
 
 const DB_NAME = 'telemusic_local_db';
@@ -94,16 +97,61 @@ export class IndexedDBLibraryRepository implements LibraryRepository {
     await txDone(tx);
   }
 
-  async patchLocalTrack(id:string,patch:Partial<Track>,expected?:Pick<Track,'title'|'artist'|'album'>):Promise<Track|null>{
+  async patchLocalTrack(id:string,patch:Partial<Track>,expected?:Pick<Track,'title'|'artist'|'album'>&{recognitionRevision?:number;coverUrl?:string;metadataStatus?:Track['metadataStatus']}):Promise<Track|null>{
     const db=await this.getDb();
     const tx=db.transaction(STORE_TRACKS,'readwrite');
     const store=tx.objectStore(STORE_TRACKS);
     const done=txDone(tx);
     const existing=await reqToPromise<Track|undefined>(store.get(id));
-    if(!existing||(expected&&(existing.title!==expected.title||existing.artist!==expected.artist||existing.album!==expected.album))){await done;return null;}
+    if(!existing||(expected&&(existing.title!==expected.title||existing.artist!==expected.artist||existing.album!==expected.album||(expected.recognitionRevision!==undefined&&(existing.recognitionRevision??0)!==expected.recognitionRevision)||(expected.coverUrl!==undefined&&existing.coverUrl!==expected.coverUrl)||(expected.metadataStatus!==undefined&&existing.metadataStatus!==expected.metadataStatus)))){await done;return null;}
     const updated={...existing,...patch,id};
     store.put(updated);await done;return updated;
   }
+  async confirmAcousticMatch(expected:Track,match:AcousticMatch,automatic=false):Promise<Track>{
+    const db=await this.getDb(),tx=db.transaction([STORE_TRACKS,STORE_META],'readwrite'),done=txDone(tx);
+    const store=tx.objectStore(STORE_TRACKS),meta=tx.objectStore(STORE_META);
+    const track=await reqToPromise<Track|undefined>(store.get(expected.id));
+    if(!track||track.source!=='local'||track.isDemo||track.title!==expected.title||track.artist!==expected.artist||track.album!==expected.album||(track.recognitionRevision??0)!==(expected.recognitionRevision??0)){await done;throw Error('Les informations ont chang?. Relance la reconnaissance.');}
+    if(automatic&&!canAutoAccept(track,match)){await done;throw Error("Identification ? confirmer manuellement.");}
+    const patch=acousticCorrection(track,match),changed=!sameAcousticIdentity(track,match);
+    if(automatic)Object.assign(patch,{metadataStatus:"verified",metadataSource:"ShazamIO (automatique)",acousticAutoCheckedAt:Date.now()});
+    if(missingCover(track)&&match.coverUrl&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(match.coverUrl)&&match.coverUrl.length<1700000)Object.assign(patch,{coverUrl:match.coverUrl,artworkSource:"Shazam",palette:undefined});
+    if(changed){
+      const key='onlineLyrics:'+track.id;
+      const old=await reqToPromise<{value:LyricsDocument}|undefined>(meta.get(key));
+      // Keep the previous identity and its online lyrics; never remove personal LRC or audio.
+      meta.put({key:'acousticBackup:'+track.id,value:{title:track.title,artist:track.artist,album:track.album,metadataSource:track.metadataSource,lyrics:old?.value??null,at:Date.now()}});
+      meta.delete(key);meta.delete('romaji:'+track.id);
+    }
+    const updated={...track,...patch};store.put(updated);await done;return updated;
+  }
+  async editTrack(expected:Track,edit:LibraryEdit,restore=false):Promise<Track>{
+    const db=await this.getDb(),tx=db.transaction([STORE_TRACKS,STORE_META],'readwrite'),done=txDone(tx),store=tx.objectStore(STORE_TRACKS),meta=tx.objectStore(STORE_META);
+    const t=await reqToPromise<Track|undefined>(store.get(expected.id));
+    if(!t||t.source!=='local'||t.isDemo||t.title!==expected.title||t.artist!==expected.artist||t.album!==expected.album||t.coverUrl!==expected.coverUrl||(t.recognitionRevision??0)!==(expected.recognitionRevision??0)){await done;throw Error('Le morceau a chang?. Rouvre l??diteur.');}
+    const key='studioBackup:'+t.id,lyricsKey='onlineLyrics:'+t.id;
+    const [previous,oldLyrics,acoustic]=await Promise.all([reqToPromise<{value:{track:Partial<Track>;lyrics:LyricsDocument|null}}|undefined>(meta.get(key)),reqToPromise<{value:LyricsDocument}|undefined>(meta.get(lyricsKey)),reqToPromise<{value:{title:string;artist:string;album:string;lyrics:LyricsDocument|null}}|undefined>(meta.get('acousticBackup:'+t.id))]);
+    if(restore&&!previous&&!acoustic){await done;throw Error('Aucune sauvegarde pr?c?dente disponible.');}
+    const backup={title:t.title,artist:t.artist,album:t.album,coverUrl:t.coverUrl,artworkSource:t.artworkSource,artworkReleaseId:t.artworkReleaseId,artworkAnime:t.artworkAnime,artworkAnimeId:t.artworkAnimeId,palette:t.palette,catalogId:t.catalogId,catalogProfile:t.catalogProfile,catalogProfileKey:t.catalogProfileKey,catalogProfileCheckedAt:t.catalogProfileCheckedAt,animeIdentity:t.animeIdentity};
+    const patch=restore?(previous?{...previous.value.track,metadataStatus:'manual' as const,metadataSource:'Library Studio ? restauration',recognitionRevision:(t.recognitionRevision??0)+1}:libraryEditPatch(t,acoustic!.value)):libraryEditPatch(t,edit);
+    const changed=!sameAcousticIdentity(t,{title:patch.title??t.title,artist:patch.artist??t.artist});
+    meta.put({key,value:{track:backup,lyrics:oldLyrics?.value??null}});
+    if(changed||restore){
+      if(restore&&(previous?.value.lyrics??acoustic?.value.lyrics))meta.put({key:lyricsKey,value:previous?previous.value.lyrics:acoustic!.value.lyrics});
+      else meta.delete(lyricsKey);
+      meta.delete('romaji:'+t.id);
+    }
+    const updated={...t,...patch,id:t.id};store.put(updated);await done;return updated;
+  }
+  async getAnimeVideo(id:string):Promise<{name:string;blob:Blob}|null>{return this.getMeta('animeVideo:'+id);}
+  async saveAnimeVideo(id:string,file:File):Promise<void>{
+    if(file.size>150000000||!file.size||! /\.(mp4|webm)$/i.test(file.name))throw Error('Invalid video');
+    const db=await this.getDb(),tx=db.transaction([STORE_TRACKS,STORE_META],'readwrite'),done=txDone(tx);
+    const track=await reqToPromise<Track|undefined>(tx.objectStore(STORE_TRACKS).get(id));
+    if(!track||track.isDemo||track.source!=='local'){await done;throw Error('Morceau local requis.');}
+    tx.objectStore(STORE_META).put({key:'animeVideo:'+id,value:{name:file.name,blob:file}});await done;
+  }
+  async deleteAnimeVideo(id:string):Promise<void>{const db=await this.getDb(),tx=db.transaction(STORE_META,'readwrite'),done=txDone(tx);tx.objectStore(STORE_META).delete('animeVideo:'+id);await done;}
   async getLocalTrack(id:string):Promise<Track|null>{
     const db=await this.getDb();
     const tx=db.transaction(STORE_TRACKS,'readonly');
@@ -130,6 +178,9 @@ export class IndexedDBLibraryRepository implements LibraryRepository {
     tx.objectStore(STORE_LYRICS).delete(trackId);
     tx.objectStore(STORE_META).delete("onlineLyrics:"+trackId);
     tx.objectStore(STORE_META).delete("romaji:"+trackId);
+    tx.objectStore(STORE_META).delete("acousticBackup:"+trackId);
+    tx.objectStore(STORE_META).delete("studioBackup:"+trackId);
+    tx.objectStore(STORE_META).delete("animeVideo:"+trackId);
     await txDone(tx);
   }
 
@@ -211,12 +262,13 @@ export class IndexedDBLibraryRepository implements LibraryRepository {
   async getOnlineLyrics(trackId: string): Promise<LyricsDocument | null> {
     return this.getMeta<LyricsDocument>('onlineLyrics:' + trackId);
   }
-  async saveOnlineLyrics(trackId: string, doc: LyricsDocument): Promise<LyricsDocument> {
+  async saveOnlineLyrics(trackId: string, doc: LyricsDocument, expectedRevision:number): Promise<LyricsDocument|null> {
     const db=await this.getDb(),tx=db.transaction([STORE_META,STORE_TRACKS],'readwrite'),done=txDone(tx);
     const meta=tx.objectStore(STORE_META),key='onlineLyrics:'+trackId;
     const [previous,track]=await Promise.all([reqToPromise<{value:LyricsDocument}|undefined>(meta.get(key)),reqToPromise<Track|undefined>(tx.objectStore(STORE_TRACKS).get(trackId))]);
+    if(!track||(track.recognitionRevision??0)!==expectedRevision){await done;return null;}
     const preferred=preferCachedLyrics(previous?.value,doc);
-    if(track)meta.put({key,value:preferred});
+    meta.put({key,value:preferred});
     await done;
     return preferred;
   }

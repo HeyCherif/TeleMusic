@@ -1,10 +1,13 @@
 import type {Track} from './types';
 import {profileSignature} from './services/profile-catalog';
+import {parseOpeningRef} from './services/anime-opening-resolver';
+import {parseThemeRef,parseSourceTheme} from './services/anime-theme-identity';
 export type VisualizerProfile='standard'|'phonk'|'brazilian-funk'|'anime';
 const norm=(s:string|undefined)=> (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[_-]+/g,' ');
-type Input=Pick<Track,'title'|'artist'|'album'|'genre'|'embeddedGenre'|'fileName'|'originalTags'|'visualizerProfile'|'catalogProfile'|'catalogProfileKey'> & Partial<Pick<Track,'durationSec'>>;
+type Input=Pick<Track,'title'|'artist'|'album'|'genre'|'embeddedGenre'|'fileName'|'originalTags'|'visualizerProfile'|'catalogProfile'|'catalogProfileKey'> & Partial<Pick<Track,'animeIdentity'|'youtubeSourceTitle'>> & Partial<Pick<Track,'durationSec'>>;
 export function detectVisualizerProfile(track:Input,playlistNames:readonly string[]=[]):VisualizerProfile{
  if(track.visualizerProfile)return track.visualizerProfile;
+ if(track.animeIdentity?.source==='AnisongDB')return 'anime';
  if(track.catalogProfile&&track.catalogProfileKey===profileSignature({...track,durationSec:track.durationSec??0}))return track.catalogProfile.profile;
  const genre=norm(track.genre)+' '+norm(track.embeddedGenre);
  const title=[track.title,track.fileName,track.originalTags?.title].map(norm).join(' ');
@@ -23,7 +26,7 @@ export function detectVisualizerProfile(track:Input,playlistNames:readonly strin
  if(/\bfunk\b/.test(title)&&!/\b(pop|rock|r&b|classical|country)\b/.test(genre))return 'brazilian-funk';
  // Identify anime themes by explicit evidence or a known song/performer pair.
  const openings:[RegExp,RegExp][]=[
- [/\b(gurenge|crossing field|akeboshi)\b|紅蓮華/,/\blisa\b/],
+ [/\b(gurenge|crossing field|akeboshi|reawaker)\b|紅蓮華/,/\blisa\b/],
  [/\bblue bird\b/,/\bikimono ?gakari\b/],
  [/\bsilhouette\b/,/\bkana ?boon\b/],
  [/\bunravel\b/,/\btk\b|ling tosite sigure/],
@@ -33,7 +36,7 @@ export function detectVisualizerProfile(track:Input,playlistNames:readonly strin
  [/\bshinzou wo sasageyo\b/,/\blinked horizon\b/],
  [/\bharuka kanata\b/,/asian kung fu generation/],
  ];
- if(openings.some(([song,artist])=>song.test(title)&&artist.test(people)))return 'anime';
+ if(openings.some(([song,artist])=>song.test(title)&&artist.test(people))||parseOpeningRef(track.title)||parseThemeRef(track.title)||(!track.originalTags?.title||!track.visualizerProfile)&&!!track.youtubeSourceTitle&&!!parseSourceTheme(track.youtubeSourceTitle))return 'anime';
  const anime=/\b(anime|anisong|anison|naruto|bleach|one piece|jujutsu kaisen|demon slayer|kimetsu no yaiba|attack on titan|shingeki no kyojin|dragon ball|tokyo ghoul|my hero academia|boku no hero|black clover|chainsaw man|oshi no ko|frieren|solo leveling|blue lock|hunter x hunter|sword art online|fullmetal alchemist|dandadan|mashle)\b/;
  const opening=/\b(opening|generique d ouverture|op[ ]*[0-9]+|anime size|tv size|opening theme)\b|ノンクレジットop|オープニング/;
  if((anime.test(text)&&opening.test(text))||/\b(anime opening|anisong|anison)\b/.test(genre))return 'anime';

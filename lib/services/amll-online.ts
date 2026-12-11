@@ -7,7 +7,7 @@ async function request<T>(path:string,params:URLSearchParams):Promise<T>{
  const job=queue.catch(()=>undefined).then(async()=>{await new Promise(r=>setTimeout(r,Math.max(0,1500-(Date.now()-lastRequest))));lastRequest=Date.now();return jsonFetch<T>('https://api.amll.dev/v1/lyrics/'+path+'?'+params);});
  queue=job;return job;
 }
-export async function lookupAmll(q:Signature){
+export async function lookupAmll(q:Signature&{recognized?:boolean}){
  if(!q.title||!q.artist||q.artist==='Artiste local'||q.durationSec<=0)return null;
  const same=(a:string,b:string)=>normalize(a)===normalize(b);
  const title=cleanVideoTitle(q.title);
@@ -23,7 +23,7 @@ export async function lookupAmll(q:Signature){
   const durationTag=raw.match(/<body\b[^>]*\bdur=["']([^"']+)["']/i);
   const declared=durationTag?parseTtmlClock(durationTag[1]):null;
   // Avoid attaching timings for a different version of a recording.
-  if(declared===null&&!albumMatches(s))continue;
+  if(declared===null&&(q.recognized||!albumMatches(s)))continue;
   if(declared!==null&&Math.abs(declared-q.durationSec*1000)>5000)continue;
   const parsed=parseTtml(raw);
   if(!parsed.synced||!parsed.lines.some(l=>(l.words?.length??0)>1))continue;

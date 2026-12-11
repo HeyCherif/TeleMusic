@@ -10,6 +10,7 @@ import type {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   ecoMode: false,
+  acousticAuto: true,
   showTranslation: true,
   defaultVolume: 0.78,
   lyricsOffsetMs: 0,

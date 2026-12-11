@@ -36,6 +36,7 @@ export interface LyricsDocument {
   resolvedTitle?:string;
   resolvedArtist?:string;
   versionNote?:string;
+  recordingDurationSec?:number;
   lines: LyricLine[];
 }
 
@@ -60,10 +61,19 @@ export interface Track {
   coverUrl: string;
   artworkSource?: string;
   artworkReleaseId?: string;
+  artworkAnime?:string;
+  artworkAnimeId?:number;
+  animeIdentity?:{anime:string;theme:string;version:"tv"|"full"|"unknown";source:"AnisongDB"};
   originalTags?: {title:string;artist:string;album:string};
   metadataStatus?: "verified"|"unmatched"|"review"|"error"|"manual";
   metadataSource?:string;
   metadataVersion?:number;
+  recognitionRevision?:number;
+  acousticAutoCheckedAt?:number;
+  animeOutroSkip?:boolean;
+  youtubeVideoId?:string;
+  youtubeSourceTitle?:string;
+  animeVideoAvailable?:boolean;
   genre?:string;
   embeddedGenre?:string;
   genreScanned?:boolean;
@@ -123,6 +133,9 @@ export interface AppSettings {
   appearance?:import("./appearance").Appearance;
   sound?:import("./sound-settings").SoundSettings;
   offlineMode?:boolean;
+  acousticAuto?:boolean;
+  discordPresence?:boolean;
+  discordAppId?:string;
   ecoMode: boolean;
   showTranslation: boolean;
   defaultVolume: number;

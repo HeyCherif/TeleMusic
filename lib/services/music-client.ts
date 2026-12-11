@@ -1,20 +1,21 @@
 import type { Track, LyricsDocument } from '../types';
 import { buildLyricsDocument } from '../lyrics';
+import {detectVisualizerProfile} from '../visualizer-profile';
 
 export const UNKNOWN_COVER='/covers/unknown.svg';
 function params(t: Pick<Track,'title'|'artist'|'album'|'durationSec'>){
   return new URLSearchParams({title:t.title,artist:t.artist,album:t.album,duration:String(t.durationSec)});
 }
 async function get<T>(kind:string,t:Track):Promise<T|null>{
-  const res=await fetch(`/api/music/${kind}?${params(t)}`,{signal:AbortSignal.timeout(70000)});
+  const query=params(t);if(t.youtubeSourceTitle&&!t.recognitionRevision)query.set("sourceTitle",t.youtubeSourceTitle);if(t.recognitionRevision){query.set("recognized","1");}else{if(t.fileName)query.set("fileName",t.fileName);if(t.originalTags?.title)query.set("originalTitle",t.originalTags.title);}if(kind==="lyrics"&&detectVisualizerProfile(t)==="anime")query.set("animeHint","1");if(kind==="cover"){if(t.youtubeVideoId)query.set("sourceId",t.youtubeVideoId);const anime=t.animeIdentity?.anime??(t.catalogProfile?.profile==="anime"?t.catalogProfile.anime:undefined);if(anime)query.set("anime",anime);if(detectVisualizerProfile(t)==="anime")query.set("animeHint","1");} const res=await fetch(`/api/music/${kind}?${query}`,{signal:AbortSignal.timeout(70000)});
   if(!res.ok)throw new Error('Service indisponible');
   return (await res.json()).result as T|null;
 }
 export async function fetchLyricsResult(t:Track):Promise<{document:LyricsDocument|null;instrumental:boolean}>{
-  const result=await get<{raw:string;instrumental:boolean;resolvedTitle?:string;resolvedArtist?:string;versionNote?:string}>('lyrics',t);
+  const result=await get<{raw:string;instrumental:boolean;resolvedTitle?:string;resolvedArtist?:string;versionNote?:string;recordingDurationSec?:number}>('lyrics',t);
   if(!result?.raw)return {document:null,instrumental:!!result?.instrumental};
   const doc=buildLyricsDocument(t.id,result.raw,'lrclib');
-  return {document:{...doc,resolvedTitle:result.resolvedTitle,resolvedArtist:result.resolvedArtist,versionNote:result.versionNote,language:'und',translationLanguage:undefined,lines:doc.lines.map(l=>({...l,translation:undefined}))},instrumental:!!result.instrumental};
+  return {document:{...doc,resolvedTitle:result.resolvedTitle,resolvedArtist:result.resolvedArtist,versionNote:result.versionNote,recordingDurationSec:result.recordingDurationSec,language:'und',translationLanguage:undefined,lines:doc.lines.map(l=>({...l,translation:undefined}))},instrumental:!!result.instrumental};
 }
 export async function fetchAmll(t:Track):Promise<LyricsDocument|null>{
  const result=await get<{raw:string;authors?:string[]}>('amll',t);
@@ -24,10 +25,10 @@ export async function fetchAmll(t:Track):Promise<LyricsDocument|null>{
 }
 export async function fetchLyrics(t:Track):Promise<LyricsDocument|null>{return (await fetchLyricsResult(t)).document;}
 export async function fetchMetadata(t:Track){
- return get<{title:string;artist:string;album:string;genre?:string;releaseDate?:string;catalogId:number;source:string}>('metadata',t);
+ return get<{title:string;artist:string;album:string;genre?:string;releaseDate?:string;catalogId?:number;source:string;anime?:string;theme?:string;version?:"tv"|"full"|"unknown"}>('metadata',t);
 }
 export async function fetchCover(t:Track){
-  return get<{coverUrl:string;releaseId:string;source:string}>('cover',t);
+  return get<{coverUrl:string;releaseId?:string;source:string;anime?:string;animeId?:number}>('cover',t);
 }
 export async function readAudioTags(file:File):Promise<{title?:string;artist?:string;album?:string;duration?:number;coverUrl?:string;embeddedLyrics?:string;genre?:string}>{
   try {
