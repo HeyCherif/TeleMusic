@@ -1,0 +1,75 @@
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "./*"
+      ]
+    }
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".next-production/types/**/*.ts",
+    ".next-v4/types/**/*.ts",
+    ".next-v41/types/**/*.ts",
+    ".next-v42/types/**/*.ts",
+    ".next-v43/types/**/*.ts",
+    ".next-v44/types/**/*.ts",
+    ".next-v45/types/**/*.ts",
+    ".next-v46/types/**/*.ts",
+    ".next-v46b/types/**/*.ts",
+    ".next-v50/types/**/*.ts",
+    ".next-v51/types/**/*.ts",
+    ".next-v510/types/**/*.ts",
+    ".next-v511/types/**/*.ts",
+    ".next-v512/types/**/*.ts",
+    ".next-v513/types/**/*.ts",
+    ".next-v514/types/**/*.ts",
+    ".next-v52/types/**/*.ts",
+    ".next-v53/types/**/*.ts",
+    ".next-v54/types/**/*.ts",
+    ".next-v55/types/**/*.ts",
+    ".next-v55b/types/**/*.ts",
+    ".next-v55c/types/**/*.ts",
+    ".next-v56/types/**/*.ts",
+    ".next-v57/types/**/*.ts",
+    ".next-v57b/types/**/*.ts",
+    ".next-v58/types/**/*.ts",
+    ".next-v59/types/**/*.ts",
+    ".next-v60/types/**/*.ts",
+    ".next-v61/types/**/*.ts",
+    ".next-v62/types/**/*.ts",
+    ".next-v63/types/**/*.ts",
+    ".next-v64/types/**/*.ts",
+    ".next/types/**/*.ts",
+    "next-env.d.ts",
+    ".next-v70/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

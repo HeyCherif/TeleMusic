@@ -1,0 +1,6 @@
+{
+  "name": "TeleMusic",
+  "description": "Lecteur musical local Liquid Glass avec bibliothèque hors ligne, onde sonore SoundGlass et paroles synchronisées.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
