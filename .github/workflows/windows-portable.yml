@@ -37,12 +37,12 @@ jobs:
       - name: Build and verify private candidate
         shell: powershell
         run: |
-          .\core\build-portable.ps1 -Destination "$env:RUNNER_TEMP\TeleMusic-0.9.3-win-x64"
-          node core/release-check.cjs "$env:RUNNER_TEMP\TeleMusic-0.9.3-win-x64"
+          .\core\build-portable.ps1 -Destination "$env:RUNNER_TEMP\TeleMusic-0.9.4-win-x64"
+          node core/release-check.cjs "$env:RUNNER_TEMP\TeleMusic-0.9.4-win-x64"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
-          name: TeleMusic-0.9.3-win-x64-private-test
-          path: ${{ runner.temp }}/TeleMusic-0.9.3-win-x64/
+          name: TeleMusic-0.9.4-win-x64-private-test
+          path: ${{ runner.temp }}/TeleMusic-0.9.4-win-x64/
           retention-days: 7
           if-no-files-found: error

@@ -1,0 +1,23 @@
+/* Enter only: the outgoing screen never delays the next screen. */
+.tm-page-enter{animation:tm-page-arrive 180ms cubic-bezier(.2,.75,.25,1) both;min-width:0}
+@keyframes tm-page-arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+html[data-tm-motion=soft] .tm-page-enter{animation-duration:100ms}
+html[data-tm-motion=off] .tm-page-enter,html[data-eco-mode=true] .tm-page-enter{animation:none!important}
+@media(prefers-reduced-motion:reduce){.tm-page-enter{animation:none!important}}
+.tm-mini-v094{gap:14px;padding:9px 14px;align-items:center}
+.tm-mini-v094 .tm-mini-cover{width:clamp(75px,27vw,115px);border-radius:15px}
+.tm-mini-v094 .tm-mini-info{gap:3px}
+.tm-mini-heading{display:flex;align-items:center;gap:6px}
+.tm-mini-heading>div{flex:1;min-width:0}
+.tm-mini-heading button,.tm-mini-volume button{display:grid;place-items:center;width:26px;height:26px;flex:none;color:#fff9;border-radius:8px}
+.tm-mini-heading button[aria-pressed=true]{color:var(--accent-hex)}
+.tm-mini-heading button:disabled{opacity:.25}
+.tm-mini-heading button:hover,.tm-mini-volume button:hover{background:#ffffff12}
+.tm-mini-v094 .tm-mini-progress{margin-top:2px}
+.tm-mini-v094 .tm-mini-controls{margin-top:0;gap:8px}
+.tm-mini-v094 .tm-mini-controls .tm-mini-play{width:36px;height:36px}
+.tm-mini-volume{display:flex;align-items:center;gap:5px;max-width:150px;margin:auto;width:100%}
+.tm-mini-volume input{min-width:0;flex:1;height:10px}
+.tm-mini-volume button{height:20px}
+.tm-mini-v094 button:focus-visible,.tm-mini-v094 input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:390px){.tm-mini-v094{gap:8px;padding:8px}.tm-mini-v094 .tm-mini-controls{gap:2px}.tm-mini-v094 .tm-mini-cover{width:80px}}

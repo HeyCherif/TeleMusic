@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import {transitionPlayer} from '@/lib/player-motion';
 import DesktopTitlebar from './DesktopTitlebar';
 import {sanitizeAppearance,fixedThemePalette} from '@/lib/appearance';
 import './appearance.css';
+import './fluid-experience.css';
 import MiniPlayer from './MiniPlayer';
 import {useNativeMedia,nativeBridge} from '@/hooks/use-native-media';
 import {useWindowVisible} from '@/hooks/use-window-visible';
@@ -974,6 +975,9 @@ export default function TeleMusicApp() {
   const openSearch=useCallback(()=>setSearchOpen(true),[]);
   const closeSearch=useCallback(()=>setSearchOpen(false),[]);
   const openImmersive=useCallback(()=>changeImmersive(true),[changeImmersive]);
+  const mainScrollRef=useRef<HTMLElement>(null);
+  const savedScroll=useRef<Partial<Record<NavSection,number>>>({});
+  useLayoutEffect(()=>{if(!immersiveOpen&&!mini&&mainScrollRef.current)mainScrollRef.current.scrollTop=savedScroll.current[activeSection]??0;},[activeSection,immersiveOpen,mini]);
   const navigate=useCallback((sec:NavSection)=>{setImmersiveOpen(false);setActiveSection(sec);},[]);
   const visibleImportJobs = useMemo(()=>localTracks.length?importJobs.filter(j=>!j.isDemo):importJobs,[localTracks.length,importJobs]);
   const activeDownloadCount = visibleImportJobs.filter(
@@ -994,7 +998,7 @@ export default function TeleMusicApp() {
       <div className="tm-window-frame relative z-10 flex flex-1 min-h-0 flex-col overflow-hidden">
       <DesktopTitlebar />
 
-      {mini?<MiniPlayer track={currentTrack} playing={isPlaying} position={currentTimeSec} duration={durationSec} muted={muted} onToggle={handleTogglePlay} onPrev={handlePrev} onNext={handleNext} onSeek={handleSeek} onMute={handleToggleMute}/>:<>
+      {mini?<MiniPlayer track={currentTrack} playing={isPlaying} position={currentTimeSec} duration={durationSec} muted={muted} onToggle={handleTogglePlay} onPrev={handlePrev} onNext={handleNext} onSeek={handleSeek} onMute={handleToggleMute} volume={volume} onVolume={handleVolumeChange} onFavorite={handleToggleFavorite} onSound={()=>setSoundOpen(true)}/>:<>
       {/* Hidden global audio file importer */}
       <input
         ref={hiddenGlobalFileInputRef}
@@ -1026,7 +1030,7 @@ export default function TeleMusicApp() {
 
           {/* Main content and playback share a single continuous column */}
           <div className="tm-main-column flex-1 min-w-0 min-h-0 flex flex-col relative">
-          <main className={`flex-1 min-w-0 min-h-0 glass-scroll relative ${immersiveOpen ? "overflow-hidden" : "overflow-y-auto px-4 sm:px-7 pt-4 sm:pt-5"}`}>
+          <main key={immersiveOpen?"immersive":activeSection} ref={mainScrollRef} onScroll={e=>{if(!immersiveOpen)savedScroll.current[activeSection]=e.currentTarget.scrollTop;}} className={`flex-1 min-w-0 min-h-0 glass-scroll relative ${immersiveOpen ? "overflow-hidden" : "overflow-y-auto px-4 sm:px-7 pt-4 sm:pt-5"}`}>
               {immersiveOpen && currentTrack ? (
                 <ImmersivePlayer
                   key="immersive"
@@ -1071,15 +1075,7 @@ export default function TeleMusicApp() {
                   onImportLyricsFile={handleImportLyricsFile}
                 />
               ) : (
-                <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={activeSection}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                  className="tm-view-enter"
-                >
+                <div key={activeSection} data-section={activeSection} className="tm-page-enter">
                   {activeSection === 'home' && (
                     <HomeView
                       smartMixes={smartMixes}
@@ -1150,8 +1146,7 @@ export default function TeleMusicApp() {
                         onOpenMobileMenu={openMobile}
                       />
                     )}
-                </motion.div>
-                </AnimatePresence>
+                </div>
               )}
           </main>
       {/* Integrated SoundGlass playback console */}
