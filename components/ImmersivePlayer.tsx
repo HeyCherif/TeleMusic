@@ -30,6 +30,7 @@ import type { LyricsDocument, Track } from '@/lib/types';
 
 interface ImmersivePlayerProps {
   track: Track;
+  reduceVisuals?:boolean;
   onOpenSound:()=>void;
   onClassifyTrack:(id:string,profile:Track["visualizerProfile"])=>void;
   visualizerPlaylists:readonly string[];
@@ -52,7 +53,7 @@ interface ImmersivePlayerProps {
 }
 
 export default function ImmersivePlayer({
-  track,onOpenSound,onClassifyTrack,visualizerPlaylists,
+  track,onOpenSound,onClassifyTrack,visualizerPlaylists,reduceVisuals=false,
   lyrics,
   lyricsStatus,
   onRetryLyrics,onRetryAmll,amllStatus,
@@ -142,7 +143,7 @@ export default function ImmersivePlayer({
       className={"tm-immersive flex flex-col h-full min-h-0 overflow-hidden select-none"+(reactor?" tm-funk-scene":"")+(animeScene?" tm-anime-glass":"")+(animeFocus?" tm-anime-focus":"")}
     >
       <div aria-hidden="true" className="tm-immersive-art" style={{backgroundImage:"url("+JSON.stringify(track.coverUrl)+")"}} />
-      {visible&&!reactor&&!animeScene&&fluid&&!ecoMode&&!reducedMotion&&<div className="tm-fluid-backdrop" aria-hidden="true"><AmllBackdrop album={track.coverUrl} playing={isPlaying}/></div>}
+      {visible&&!reactor&&!animeScene&&fluid&&!ecoMode&&!reduceVisuals&&!reducedMotion&&<div className="tm-fluid-backdrop" aria-hidden="true"><AmllBackdrop album={track.coverUrl} playing={isPlaying}/></div>}
       <input
         ref={lrcInputRef}
         type="file"
@@ -274,8 +275,8 @@ export default function ImmersivePlayer({
         {/* Left Column: Large Album Cover + Metadata */}
         <div className="tm-immersive-left flex flex-col items-start min-w-0">
           <div key={reactor?"funk-stage-"+track.id:"cover-stage-"+track.id} className={reactor?"tm-funk-artwork-stage":animeScene?"tm-anime-optics":"contents"}>
-          {animeScene&&visible&&<AnimeLens key={"lens-"+track.id} playing={isPlaying} staticMode={ecoMode||Boolean(reducedMotion)} readSpectrum={readSpectrum}/>}
-          {reactor&&visible&&<FunkReactor key={"reactor-"+track.id} profile={profile} playing={isPlaying} staticMode={ecoMode||Boolean(reducedMotion)} readSpectrum={readSpectrum}/>}
+          {animeScene&&visible&&<AnimeLens key={"lens-"+track.id} playing={isPlaying} staticMode={ecoMode||reduceVisuals||Boolean(reducedMotion)} readSpectrum={readSpectrum}/>}
+          {reactor&&visible&&<FunkReactor key={"reactor-"+track.id} profile={profile} playing={isPlaying} staticMode={ecoMode||reduceVisuals||Boolean(reducedMotion)} readSpectrum={readSpectrum}/>}
           <motion.div
             key={"artwork-"+track.id}
             initial={false}

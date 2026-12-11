@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import {transitionPlayer} from '@/lib/player-motion';
 import DesktopTitlebar from './DesktopTitlebar';
+import {sanitizeAppearance,fixedThemePalette} from '@/lib/appearance';
+import './appearance.css';
 import MiniPlayer from './MiniPlayer';
 import {useNativeMedia,nativeBridge} from '@/hooks/use-native-media';
 import {useWindowVisible} from '@/hooks/use-window-visible';
@@ -353,10 +355,15 @@ export default function TeleMusicApp() {
     return () => {cancelled = true;};
   }, [networkAllowed,nextArtworkTrack?.id,nextArtworkTrack?.title,nextArtworkTrack?.artist,nextArtworkTrack?.album]);
 
+  const appearance=sanitizeAppearance(settings.appearance);
+  const reduceVisuals=appearance.motion!=="full"||appearance.theme==="oled";
+  useEffect(()=>{const root=document.documentElement;root.dataset.tmTheme=appearance.theme;root.dataset.tmGlass=String(appearance.glass);root.dataset.tmMotion=appearance.motion;root.style.setProperty("--tm-blur",(appearance.glass/65*12*(appearance.theme==="frosted"?1.5:1)).toFixed(2)+"px");},[appearance.theme,appearance.glass,appearance.motion]);
   const paletteCover=currentTrack?.coverUrl;
   const trackPalette=currentTrack?.palette;
   // Apply adaptive artwork colors to CSS custom properties
   useEffect(() => {
+    const fixed=fixedThemePalette(appearance.theme);
+    if(fixed){applyPaletteToRoot(fixed);return;}
     if (!paletteCover) {
       applyPaletteToRoot(FALLBACK_PALETTE);
       return;
@@ -378,7 +385,7 @@ export default function TeleMusicApp() {
     return () => {
       cancelled = true;
     };
-  }, [paletteCover,trackPalette]);
+  }, [paletteCover,trackPalette,appearance.theme]);
 
   // Sync ecoMode attribute on root HTML element
   useEffect(() => {
@@ -893,8 +900,8 @@ export default function TeleMusicApp() {
 
   const changeImmersive=useCallback((next:boolean)=>{
     if(next===immersiveOpen||!currentTrack)return;
-    transitionPlayer(()=>setImmersiveOpen(next),settings.ecoMode);
-  },[immersiveOpen,currentTrack,settings.ecoMode]);
+    transitionPlayer(()=>setImmersiveOpen(next),settings.ecoMode||appearance.motion==="off");
+  },[immersiveOpen,currentTrack,settings.ecoMode,appearance.motion]);
 
   // Global keyboard shortcuts (Space, Ctrl+K, Ctrl+F, ArrowLeft/Right, M, L, Escape)
   useEffect(() => {
@@ -974,7 +981,7 @@ export default function TeleMusicApp() {
   ).length;
 
   return (
-    <MotionConfig reducedMotion={settings.ecoMode?"always":"user"}>
+    <MotionConfig reducedMotion={settings.ecoMode||appearance.motion==="off"?"always":"user"}>
     <div className="tm-app relative h-screen w-screen overflow-hidden flex flex-col" data-tm-hidden={!windowVisible?"true":"false"}>
       {/* Adaptive Artwork-Driven Atmospheric Backdrop */}
       <div
@@ -1033,6 +1040,7 @@ export default function TeleMusicApp() {
                   amllStatus={amllStatuses[currentTrack.id]||""}
                   onRetryAmll={()=>{if(!networkAllowed){showToast('Les recherches en ligne sont suspendues.');return;}amllAttempts.current.delete(currentTrack.id);setAmllRetry(n=>n+1);}}
                   ecoMode={settings.ecoMode}
+                  reduceVisuals={reduceVisuals}
                   lyricsStatus={lyricsStatus}
                   onRetryLyrics={() => {if(!networkAllowed){showToast('Activez les recherches en ligne dans les paramètres.');return;}handleUpdateSettings({preferredLyricsProvider:'lrclib'});retryLibraryLyrics(currentTrack.id);}}
                   currentTimeSec={currentTimeSec}

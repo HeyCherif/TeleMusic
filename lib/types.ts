@@ -120,6 +120,7 @@ export interface ImportJob {
 }
 
 export interface AppSettings {
+  appearance?:import("./appearance").Appearance;
   sound?:import("./sound-settings").SoundSettings;
   offlineMode?:boolean;
   ecoMode: boolean;

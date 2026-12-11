@@ -1,0 +1,20 @@
+'use client';
+import React from 'react';
+import {Check, RotateCcw} from 'lucide-react';
+import {sanitizeAppearance,type Appearance,type Theme} from '@/lib/appearance';
+const options:{id:Theme;name:string;description:string}[]=[
+ {id:'glass',name:'Liquid Glass',description:'Signature originale'},
+ {id:'midnight',name:'Midnight',description:'Bleu nuit profond'},
+ {id:'frosted',name:'Frosted',description:'Verre froid et diffus'},
+ {id:'oled',name:'OLED',description:'Noir et contraste'},
+ {id:'adaptive',name:'Adaptive',description:'Ambiance de la pochette'}
+];
+export default function AppearancePanel({value,onChange}:{value?:Appearance;onChange:(value:Appearance)=>void}){
+ const s=sanitizeAppearance(value),patch=(p:Partial<Appearance>)=>onChange(sanitizeAppearance({...s,...p}));
+ return <section className="glass-g1 tm-appearance-panel" aria-label="Personnalisation">
+ <div className="tm-appearance-head"><div><h2>Personnalisation</h2><p>Votre musique, votre ambiance. Aperçu immédiat.</p></div><button type="button" className="glass-button tm-appearance-reset" onClick={()=>onChange(sanitizeAppearance())} title="Réinitialiser" aria-label="Réinitialiser l'apparence"><RotateCcw size={16}/></button></div>
+ <div className="tm-theme-grid" role="group" aria-label="Thème">{options.map(t=><button type="button" key={t.id} className="tm-theme-card" data-preview={t.id} data-selected={s.theme===t.id} aria-pressed={s.theme===t.id} aria-label={t.name} onClick={()=>patch({theme:t.id})}><span className="tm-theme-preview" aria-hidden="true"><i/><b/><em/></span><span className="tm-theme-caption"><strong>{t.name}</strong>{s.theme===t.id&&<Check size={15}/>}</span><small>{t.description}</small></button>)}</div>
+ <div className="tm-appearance-slider"><label htmlFor="tm-glass-level">Intensité du verre</label><output>{s.glass} %</output><input id="tm-glass-level" type="range" min={0} max={100} step={5} value={s.glass} onChange={e=>patch({glass:Number(e.target.value)})} className="glass-range"/><small>Moins de flou pour un PC modeste. Le mode Eco reste prioritaire.</small></div>
+ <div className="tm-appearance-motion"><h3>Animations</h3><div role="group" aria-label="Animations">{([['full','Complètes'],['soft','Légères'],['off','Désactivées']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={s.motion===id} className={'glass-button'+(s.motion===id?' glass-nav-active':'')} onClick={()=>patch({motion:id})}>{label}</button>)}</div><small>Le réglage léger réduit les visualisations et les fonds animés. Les paroles restent disponibles.</small></div>
+ </section>;
+}

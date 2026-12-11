@@ -1,5 +1,6 @@
 'use client';
 import SoundSettingsPanel from './SoundSettingsPanel';
+import AppearancePanel from './AppearancePanel';
 import type {ListeningHistory} from '@/lib/smart-library';
 
 import React, { useMemo, useState } from 'react';
@@ -825,6 +826,7 @@ function CollectionViews({
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <AppearancePanel value={settings.appearance} onChange={appearance=>onUpdateSettings({appearance})}/>
           <SoundSettingsPanel value={settings.sound} onChange={sound=>onUpdateSettings({sound})}/>
           {/* Offline preferences */}
         <div className="glass-g1 rounded-2xl p-5 flex flex-col gap-4 lg:col-span-2">

@@ -1,4 +1,4 @@
-# TeleMusic Portable 0.9.2 — Windows x64 (candidat local)
+# TeleMusic Portable 0.9.3 — Windows x64 (candidat local)
 
 Extraire le dossier dans un emplacement accessible en écriture. Lancer Lancer-TeleMusic.cmd. Le profil local est neuf par défaut (data/profile). Choisir-le-stockage.cmd permet de sélectionner un autre dossier ; cela ne déplace pas automatiquement une ancienne bibliothèque. Ne pas utiliser simultanément deux lecteurs sur le même profil. Le dossier application doit rester accessible en écriture pour les imports temporaires.
 
