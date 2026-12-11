@@ -41,3 +41,8 @@ core/import-worker.cjs
 core/CoreServicesPortable.cs
 core/CoreImportPortable.cs
 desktop/TeleMusic-Portable.cs
+
+# Release build local inputs
+desktop/sdk-notices/
+storage-path.txt
+core/patch-release-v091.cjs

@@ -1,6 +1,6 @@
 const fs=require('fs'),path=require('path');
 const project=path.resolve(__dirname,'..'),desktop=path.join(project,'desktop');
-const out=path.resolve(process.argv[2]||path.join(project,'release','TeleMusic-0.9.0-win-x64'));
+const out=path.resolve(process.argv[2]||path.join(project,'release','TeleMusic-0.9.1-win-x64'));
 if(fs.existsSync(out))throw Error('Destination already exists; choose a new folder.');
 const copy=(a,b)=>{fs.mkdirSync(path.dirname(b),{recursive:true});fs.cpSync(a,b,{recursive:true});};
 const write=(f,s)=>{fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,s);};
@@ -34,7 +34,10 @@ write(path.join(__dirname,'CoreServicesPortable.cs'),patchNative('CoreServices.c
 write(path.join(__dirname,'CoreImportPortable.cs'),patchNative('CoreImport.cs'));
 for(const name of ['native-fetch-import.js','service-worker.cjs','import-worker.cjs'])copy(path.join(__dirname,name),path.join(out,'core',name));
 const dist=path.join(__dirname,'dist-import');
-for(const name of ['assets','covers','index.html'])copy(path.join(dist,name),path.join(out,'core','dist-import',name));
+for(const name of ['assets','index.html'])copy(path.join(dist,name),path.join(out,'core','dist-import',name));
+const neutral=process.argv[3];if(!neutral)throw Error('Neutral covers directory required');
+copy(neutral,path.join(out,'core','dist-import','covers'));
+copy(path.join(dist,'covers','unknown.svg'),path.join(out,'core','dist-import','covers','unknown.svg'));
 // System fonts instead of packaging unidentified font assets.
 for(const f of fs.readdirSync(path.join(out,'core','dist-import','assets')).filter(n=>n.endsWith('.css'))){
  const full=path.join(out,'core','dist-import','assets',f);
@@ -42,6 +45,20 @@ for(const f of fs.readdirSync(path.join(out,'core','dist-import','assets')).filt
 }
 for(const f of ['Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll','TeleMusic.ico'])copy(path.join(desktop,f),path.join(out,'desktop',f));
 const node=process.execPath;copy(node,path.join(out,'runtime','node.exe'));
+const sdkNotices=path.join(desktop,'sdk-notices');if(fs.existsSync(sdkNotices))copy(sdkNotices,path.join(out,'licenses','WebView2'));
+const nodeLicense=path.join(project,'release','NODE-LICENSE.txt');if(fs.existsSync(nodeLicense))copy(nodeLicense,path.join(out,'licenses','NODE-LICENSE.txt'));
+const lock=JSON.parse(read(path.join(project,'package-lock.json')));
+const inventory=[];
+for(const [loc,meta] of Object.entries(lock.packages||{})){
+ if(!loc||meta.dev===true)continue;
+ const pkgPath=path.join(project,loc,'package.json');if(!fs.existsSync(pkgPath))continue;
+ const pkg=JSON.parse(read(pkgPath)),dir=path.dirname(pkgPath);
+ inventory.push({name:pkg.name,version:pkg.version,license:pkg.license??'UNSPECIFIED'});
+ for(const f of fs.readdirSync(dir,{withFileTypes:true}).filter(x=>x.isFile()&&/^(license|licence|copying|notice|third.party)/i.test(x.name))){
+  copy(path.join(dir,f.name),path.join(out,'licenses','npm',loc.replaceAll('/','_'),f.name));
+ }
+}
+write(path.join(out,'licenses','npm-inventory.json'),JSON.stringify({scope:'Production dependency inventory; not an exact bundle SBOM or legal approval',packages:inventory},null,2));
 // Only the dependency closure needed by the local romanization worker.
 const visited=new Set();
 function install(name,from){

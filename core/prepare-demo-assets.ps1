@@ -1,7 +1,9 @@
-# Generate neutral fallback covers only when original demo artwork is absent.
+param([string]$Folder)
+# Generate neutral fallback covers.
 $root=Split-Path $PSScriptRoot -Parent
 Add-Type -AssemblyName System.Drawing
-$folder=Join-Path $root 'public\covers';New-Item -ItemType Directory -Force $folder|Out-Null
+if(!$Folder){$Folder=Join-Path $root 'public\covers'}
+$folder=$Folder;New-Item -ItemType Directory -Force $folder|Out-Null
 $names=@('ephemere','horizon','nuit-claire','reflets','sillage','solstice')
 $colors=@('#705873','#35556c','#333e64','#66566d','#396b62','#8b704f')
 for($i=0;$i -lt $names.Count;$i++){
