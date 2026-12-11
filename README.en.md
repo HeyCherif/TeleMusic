@@ -59,7 +59,9 @@ Two formats have been prepared:
 - **Setup**: guided installation, language selection, shortcuts and a data-preserving uninstaller.
 - **Portable**: extract the ZIP and launch `Lancer-TeleMusic.cmd`.
 
-Unsigned test binaries are being retained for validation before public distribution. Check the [Releases page](https://github.com/HeyCherif/TeleMusic/releases) for available downloads. Verify the supplied SHA-256 checksums and do not disable Windows security protections.
+**Download:** [Windows Setup](https://github.com/HeyCherif/TeleMusic/releases/download/v1.9.0/TeleMusic-1.9.0-Setup-x64.exe) · [Portable ZIP](https://github.com/HeyCherif/TeleMusic/releases/download/v1.9.0/TeleMusic-1.9.0-Portable.zip) · [SHA-256](https://github.com/HeyCherif/TeleMusic/releases/download/v1.9.0/TeleMusic-1.9.0-SHA256.txt).
+
+Unsigned public preview; licensing review and final validation are pending. Check the [Releases page](https://github.com/HeyCherif/TeleMusic/releases) for available downloads. Verify the supplied SHA-256 checksums and do not disable Windows security protections.
 
 ## Development
 

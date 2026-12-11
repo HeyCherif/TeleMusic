@@ -59,7 +59,9 @@ Deux formats ont été préparés :
 - **Setup** : installation assistée, choix de langue, raccourcis et désinstallation conservant la bibliothèque.
 - **Portable** : extraction du ZIP puis lancement de `Lancer-TeleMusic.cmd`.
 
-Les binaires de test non signés sont conservés pour validation avant distribution publique. Consultez la [page des versions](https://github.com/HeyCherif/TeleMusic/releases) pour les téléchargements disponibles. Vérifiez les sommes SHA-256 fournies avec les paquets et ne désactivez pas les protections de Windows.
+**Télécharger :** [Setup Windows](https://github.com/HeyCherif/TeleMusic/releases/download/v1.9.0/TeleMusic-1.9.0-Setup-x64.exe) · [Portable ZIP](https://github.com/HeyCherif/TeleMusic/releases/download/v1.9.0/TeleMusic-1.9.0-Portable.zip) · [SHA-256](https://github.com/HeyCherif/TeleMusic/releases/download/v1.9.0/TeleMusic-1.9.0-SHA256.txt).
+
+Préversion publique non signée ; audit des licences et validation finale en cours. Consultez la [page des versions](https://github.com/HeyCherif/TeleMusic/releases) pour les téléchargements disponibles. Vérifiez les sommes SHA-256 fournies avec les paquets et ne désactivez pas les protections de Windows.
 
 ## Développement
 
