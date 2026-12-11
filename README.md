@@ -1,42 +1,100 @@
-# TeleMusic 0.2 — Sound in Glass
+<div align="center">
 
-Continuation du projet Next.js exporté par Google AI Studio. Les composants et le CSS Liquid Glass d’origine restent la base visuelle.
+<img src="docs/screenshots/player.png" alt="TeleMusic — lecteur immersif Liquid Glass et paroles synchronisées" width="860">
 
-## Installation locale Windows
+# TeleMusic
 
-Installer Node.js 22 LTS (ou version compatible), puis ouvrir un terminal dans ce dossier :
+**Sound in Glass**
 
-```powershell
-npm install
-npm run dev
+Un lecteur musical local, immersif et pensé pour Windows.  
+Votre musique, vos paroles, votre ambiance.
+
+![Windows x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-35313F?style=flat-square)
+![Version](https://img.shields.io/badge/preview-1.9.0-AD96BF?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-69%20passing-478A79?style=flat-square)
+![Languages](https://img.shields.io/badge/langues-FR%20%7C%20EN%20%7C%20ES-35313F?style=flat-square)
+
+[English](README.en.md) · [Fonctionnalités](#fonctionnalités) · [Galerie](#galerie) · [Versions](https://github.com/HeyCherif/TeleMusic/releases) · [Signaler un problème](https://github.com/HeyCherif/TeleMusic/issues)
+
+</div>
+
+## Une autre façon d'écouter
+
+TeleMusic associe une bibliothèque musicale locale à une interface Liquid Glass, avec des fonds qui s'adaptent à vos pochettes, des paroles synchronisées et des scènes musicales réactives. Aucun abonnement ni compte TeleMusic n'est nécessaire pour écouter vos propres fichiers.
+
+## Fonctionnalités
+
+| Expérience | Ce que propose TeleMusic |
+| --- | --- |
+| **Liquid Glass** | Cinq ambiances, personnalisation du verre et animations ajustables. |
+| **Lecteur immersif** | Paroles LRC/TTML, synchronisation ligne par ligne ou mot par mot lorsque les données le permettent, romaji selon disponibilité. |
+| **Funk & Phonk** | Visualiseur liquide WebGL, analyse audio adaptative via AudioWorklet sur les moteurs compatibles. |
+| **Anime Cinema** | Association d'une vidéo de générique compatible en arrière-plan, sans remplacer l'audio original. |
+| **Bibliothèque** | Fichiers locaux, playlists, albums, artistes, favoris, édition des métadonnées et détection de doublons. |
+| **Enrichissement** | Recherche de pochettes et paroles, identification acoustique facultative via ShazamIO. |
+| **Audio** | Égaliseur, préchargement, fondu enchaîné, mini-lecteur et commandes multimédias. |
+| **Importations** | Fichiers locaux et contenus YouTube dont vous êtes autorisé à effectuer le téléchargement. |
+| **Langues** | Français, English, Español, modifiables dans les paramètres. |
+
+## Galerie
+
+Captures réelles de l'application Windows, réalisées avec son catalogue de démonstration.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/library.png" alt="Bibliothèque musicale TeleMusic"><br><strong>Bibliothèque</strong><br>Retrouvez, classez et modifiez vos morceaux.</td>
+<td width="50%"><img src="docs/screenshots/imports.png" alt="Page Importations"><br><strong>Importations</strong><br>Ajoutez des fichiers et suivez vos tâches.</td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/screenshots/settings.png" alt="Paramètres et ambiances Liquid Glass" width="100%"><br><strong>Votre musique, votre ambiance.</strong><br>Choisissez le thème, les animations et la langue.</td>
+</tr>
+</table>
+
+## Installation Windows
+
+**Version de test : 1.9.0.** Windows 10/11 x64 et [Microsoft Edge WebView2 Evergreen](https://developer.microsoft.com/microsoft-edge/webview2/) sont requis.
+
+Deux formats ont été préparés :
+
+- **Setup** : installation assistée, choix de langue, raccourcis et désinstallation conservant la bibliothèque.
+- **Portable** : extraction du ZIP puis lancement de `Lancer-TeleMusic.cmd`.
+
+Les binaires de test non signés sont conservés pour validation avant distribution publique. Consultez la [page des versions](https://github.com/HeyCherif/TeleMusic/releases) pour les téléchargements disponibles. Vérifiez les sommes SHA-256 fournies avec les paquets et ne désactivez pas les protections de Windows.
+
+## Développement
+
+Le dépôt contient le frontend React/TypeScript, le moteur audio Web Audio, les workers Node et l'hôte Windows C#/WebView2.
+
+```bash
+npm ci
+npm test
+npm ci --prefix core
+npx --prefix core vite build --config core/vite.import.config.mjs
 ```
 
-Ouvrir http://localhost:3000. `Lancer-TeleMusic.cmd` effectue ces étapes automatiquement.
-Pour construire : `npm run build`. Pour lancer le build : `npm start`. Tests : `npm test`.
+Le build Windows complet nécessite également le SDK WebView2 et les dépendances natives. Les scripts d'empaquetage historiques sont en cours d'actualisation ; ces commandes ne constituent pas encore une procédure de distribution reproductible complète.
 
-## Fonctionnement
+## Confidentialité et services
 
-- Importer ses fichiers audio depuis la bibliothèque : lecture et stockage IndexedDB existants, lecture des tags embarqués via music-metadata, pochette embarquée prioritaire.
-- Pochette manquante : recherche MusicBrainz puis Cover Art Archive, avec contrôle du titre, de l’artiste et de la durée/album. Les pochettes obtenues sont conservées dans IndexedDB. Une pochette neutre est affichée en cas d’absence.
-- Paroles : à la lecture d’un titre réel, recherche LRCLIB (sans clé) ; cache IndexedDB. Les fichiers LRC/TTML importés manuellement ont priorité. Les paroles simples ne sont pas présentées comme synchronisées. Le réglage « local » désactive la recherche réseau automatique des paroles. Le bouton de recherche réactive LRCLIB.
-- Les fichiers TTML simples avec spans horodatés bénéficient d'une animation mot par mot. Les paroles LRC standards restent synchronisées ligne par ligne. Pas de minutage inventé.
-- YouTube : copier `.env.example` en `.env.local`, renseigner `YOUTUBE_API_KEY` (Google Cloud Console → YouTube Data API v3). Redémarrer le serveur. Import de métadonnées publiques par URL, liste de liens enregistrée localement (jusqu'à 500 entrées par import). Pas de téléchargement audio ni accès aux playlists privées sans OAuth.
-- Les données de démonstration restent identifiées et séparées des fichiers réels.
+Les fichiers audio et la bibliothèque sont stockés localement. Les recherches de métadonnées et de paroles utilisent des services externes. Lorsque l'identification acoustique est activée, une empreinte est transmise à Shazam via ShazamIO. Le partage d'activité Discord est facultatif et désactivé par défaut. Les fonctionnalités connectées dépendent de la disponibilité des services. N'importez que des contenus dont vous possédez les droits ou l'autorisation.
 
-## APIs
-| Service | Utilisation | Clé |
-|---|---|---|
-| LRCLIB | Paroles | Non |
-| MusicBrainz | Identité et édition des pistes | Non |
-| Cover Art Archive | Pochettes disponibles | Non |
-| YouTube Data API v3 | Titres et playlists publiques | Oui |
-| music-metadata | Tags et pochettes intégrées, local | Non |
+## Feuille de route
 
-Les requêtes ne transmettent pas le fichier audio aux services externes, seulement ses métadonnées de recherche. Les APIs peuvent imposer des limites ou être indisponibles. Les droits sur les paroles et les pochettes restent ceux des titulaires.
+- [x] Lecteur Windows, ambiances Glass et bibliothèque locale
+- [x] Visualiseur adaptatif, Anime Cinema et interface trilingue
+- [x] Installateur et format portable de test
+- [ ] Affinage de l'icône, validation du désinstallateur et de Discord
+- [ ] Audit de distribution, licences et traductions dynamiques
+- [ ] Version Android
+- [ ] Version iOS
 
-## État de validation
-- 14 tests unitaires (parsing, correspondances, URL, waveform et autres utilitaires) exécutés après transpilation locale : 14 réussis.
-- Vérification syntaxique des fichiers TypeScript/TSX.
-- Installation complète des dépendances non terminée dans l'environnement de préparation ; build Next.js, UI dans un navigateur et requêtes réseau réelles non validés.
-- Le ZIP ne contient ni node_modules ni clé API. Le verrou Bun d'origine a été retiré car les dépendances ont changé.
-- La recherche AMLL distante, la traduction automatique, OAuth YouTube, le téléchargement autorisé de fichiers et l’application Windows Tauri ne sont pas implémentés dans cette version. Le lecteur TTML local n’est pas une implémentation complète d’AMLL.
+## Licences et crédits
+
+TeleMusic utilise notamment React, Vite, WebView2, [AMLL](https://github.com/amll-dev/applemusic-like-lyrics) (AGPL-3.0-only), [LRCLIB](https://lrclib.net/), MusicBrainz, ShazamIO, yt-dlp et FFmpeg. Les composants tiers conservent leurs licences respectives. La licence du projet et les obligations de redistribution des binaires doivent encore être finalisées. La visibilité publique du code ne vaut pas autorisation générale de redistribution.
+
+<div align="center">
+
+**TeleMusic · Sound in Glass**  
+Un projet indépendant en développement.
+
+</div>
