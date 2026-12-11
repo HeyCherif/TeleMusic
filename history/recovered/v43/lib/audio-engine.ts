@@ -1,0 +1,363 @@
+import { generateDeterministicWaveform, normalizeWaveformPeaks } from './library-utils';
+import type { Track } from './types';
+
+export interface PlaybackCallbacks {
+  onTimeUpdate: (currentTimeSec: number, durationSec: number) => void;
+  onEnded: () => void;
+  onError: (message: string) => void;
+}
+
+/**
+ * Decodes a real local audio File/Blob via Web Audio API to extract its exact
+ * duration and SoundGlass waveform peaks (68 normalized bars).
+ */
+export async function analyzeLocalAudioFile(
+  file: Blob,
+  fallbackSeed = 17
+): Promise<{ durationSec: number; waveform: number[] }> {
+  const defaultFallback = {
+    durationSec: 0,
+    waveform: generateDeterministicWaveform(fallbackSeed, 68),
+  };
+
+  if (typeof window === 'undefined') return defaultFallback;
+
+  // Try Web Audio decodeAudioData first for accurate waveform + duration
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (AudioCtx) {
+      const ctx = new AudioCtx();
+      try {
+        const buffer = await file.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(buffer.slice(0));
+        const channel = decoded.getChannelData(0);
+        // Subsample down to ~2048 points for fast peak bucketing
+        const stride = Math.max(1, Math.floor(channel.length / 2048));
+        const samples: number[] = [];
+        for (let i = 0; i < channel.length; i += stride) {
+          samples.push(channel[i]);
+        }
+        return {
+          durationSec: Math.max(1, decoded.duration),
+          waveform: normalizeWaveformPeaks(samples, 68),
+        };
+      } finally {
+        await ctx.close().catch(() => undefined);
+      }
+    }
+  } catch {
+    // Fallback to HTMLAudioElement metadata duration
+  }
+
+  try {
+    const url = URL.createObjectURL(file);
+    const duration = await new Promise<number>((resolve) => {
+      const audio = new Audio();
+      audio.preload = 'metadata';
+      audio.onloadedmetadata = () => {
+        const d = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+        URL.revokeObjectURL(url);
+        resolve(d);
+      };
+      audio.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(0);
+      };
+      audio.src = url;
+      window.setTimeout(() => { URL.revokeObjectURL(url); resolve(0); }, 12000);
+    });
+    return {
+      durationSec: duration,
+      waveform: generateDeterministicWaveform(fallbackSeed, 68),
+    };
+  } catch {
+    return defaultFallback;
+  }
+}
+
+/**
+ * Dual-mode playback engine:
+ * 1. Real HTMLAudioElement playback for imported local audio Blobs (MP3, WAV, FLAC, OGG, M4A).
+ * 2. Gentle ambient Web Audio harmonic synthesizer for clearly-labeled Demo tracks so
+ *    users immediately hear warm music and see live SoundGlass & lyric sync out of the box.
+ */
+export class TeleMusicAudioEngine {
+  private audioEl: HTMLAudioElement | null = null;
+  private currentObjectUrl: string | null = null;
+  private mode: 'local' | 'demo' = 'demo';
+
+  // Demo synth + clock state
+  private demoCtx: AudioContext | null = null;
+  private demoMasterGain: GainNode | null = null;
+  private demoChordTimer: number | null = null;
+  private rafId: number | null = null;
+
+  private isPlaying = false;
+  private demoDurationSec = 236;
+  private demoCurrentTimeSec = 0;
+  private demoLastFrameTs = 0;
+  private demoSeed = 1;
+  private demoChordStep = 0;
+
+  private volume = 0.78;
+  private muted = false;
+  private callbacks: PlaybackCallbacks;
+
+  constructor(callbacks: PlaybackCallbacks) {
+    this.callbacks = callbacks;
+    if (typeof window !== 'undefined') {
+      this.audioEl = new Audio();
+      this.audioEl.preload = 'auto';
+      this.audioEl.volume = this.volume;
+
+      this.audioEl.addEventListener('timeupdate', () => {
+        if (this.mode !== 'local' || !this.audioEl) return;
+        const dur =
+          Number.isFinite(this.audioEl.duration) && this.audioEl.duration > 0
+            ? this.audioEl.duration
+            : this.demoDurationSec;
+        this.callbacks.onTimeUpdate(this.audioEl.currentTime, dur);
+      });
+
+      this.audioEl.addEventListener('ended', () => {
+        if (this.mode !== 'local') return;
+        this.isPlaying = false;
+        this.callbacks.onEnded();
+      });
+
+      this.audioEl.addEventListener('error', () => {
+        if (this.mode !== 'local') return;
+        this.isPlaying = false;
+        this.callbacks.onError('Impossible de lire ce fichier audio dans ce navigateur.');
+      });
+    }
+  }
+
+  loadTrack(track: Track, localBlob?: Blob | null, startAtSec = 0): void {
+    this.stopAllEngines();
+    this.demoDurationSec = Math.max(1, track.durationSec);
+    this.demoSeed = track.demoSynthSeed ?? 1;
+    this.demoChordStep = 0;
+
+    if (track.source === 'local' && localBlob && this.audioEl) {
+      this.mode = 'local';
+      if (this.currentObjectUrl) {
+        URL.revokeObjectURL(this.currentObjectUrl);
+      }
+      this.currentObjectUrl = URL.createObjectURL(localBlob);
+      this.audioEl.src = this.currentObjectUrl;
+      this.audioEl.currentTime = Math.min(startAtSec, this.demoDurationSec);
+      this.audioEl.volume = this.muted ? 0 : this.volume;
+      this.callbacks.onTimeUpdate(startAtSec, this.demoDurationSec);
+      return;
+    }
+
+    this.mode = 'demo';
+    this.demoCurrentTimeSec = Math.min(startAtSec, this.demoDurationSec);
+    this.callbacks.onTimeUpdate(this.demoCurrentTimeSec, this.demoDurationSec);
+  }
+
+  async play(): Promise<void> {
+    this.isPlaying = true;
+
+    if (this.mode === 'local' && this.audioEl) {
+      try {
+        this.audioEl.volume = this.muted ? 0 : this.volume;
+        await this.audioEl.play();
+      } catch {
+        this.isPlaying = false;
+        this.callbacks.onError('Cliquez sur Lecture pour autoriser la sortie audio.');
+      }
+      return;
+    }
+
+    // Demo ambient mode
+    this.startDemoClock();
+    this.startDemoSynth();
+  }
+
+  pause(): void {
+    this.isPlaying = false;
+    if (this.mode === 'local' && this.audioEl) {
+      this.audioEl.pause();
+    }
+    this.stopDemoClock();
+    this.stopDemoSynth();
+  }
+
+  seek(timeSec: number): void {
+    const clamped = Math.max(0, Math.min(timeSec, this.demoDurationSec));
+    if (this.mode === 'local' && this.audioEl) {
+      this.audioEl.currentTime = clamped;
+      this.callbacks.onTimeUpdate(clamped, this.audioEl.duration || this.demoDurationSec);
+    } else {
+      this.demoCurrentTimeSec = clamped;
+      this.callbacks.onTimeUpdate(clamped, this.demoDurationSec);
+    }
+  }
+
+  setVolume(volume: number, muted: boolean): void {
+    this.volume = Math.max(0, Math.min(1, volume));
+    this.muted = muted;
+    const effective = muted ? 0 : this.volume;
+
+    if (this.audioEl) {
+      this.audioEl.volume = effective;
+    }
+    if (this.demoMasterGain && this.demoCtx) {
+      this.demoMasterGain.gain.setTargetAtTime(
+        effective * 0.14,
+        this.demoCtx.currentTime,
+        0.04
+      );
+    }
+  }
+
+  destroy(): void {
+    this.stopAllEngines();
+    if (this.currentObjectUrl) {
+      URL.revokeObjectURL(this.currentObjectUrl);
+      this.currentObjectUrl = null;
+    }
+    if (this.demoCtx) {
+      this.demoCtx.close().catch(() => undefined);
+      this.demoCtx = null;
+    }
+  }
+
+  private stopAllEngines(): void {
+    this.isPlaying = false;
+    if (this.audioEl) {
+      this.audioEl.pause();
+    }
+    this.stopDemoClock();
+    this.stopDemoSynth();
+  }
+
+  private startDemoClock(): void {
+    this.stopDemoClock();
+    this.demoLastFrameTs = performance.now();
+
+    const tick = (now: number) => {
+      if (!this.isPlaying || this.mode !== 'demo') return;
+      const dt = Math.min(0.25, (now - this.demoLastFrameTs) / 1000);
+      this.demoLastFrameTs = now;
+      this.demoCurrentTimeSec += dt;
+
+      if (this.demoCurrentTimeSec >= this.demoDurationSec) {
+        this.demoCurrentTimeSec = this.demoDurationSec;
+        this.callbacks.onTimeUpdate(this.demoDurationSec, this.demoDurationSec);
+        this.isPlaying = false;
+        this.stopDemoSynth();
+        this.callbacks.onEnded();
+        return;
+      }
+
+      this.callbacks.onTimeUpdate(this.demoCurrentTimeSec, this.demoDurationSec);
+      this.rafId = window.requestAnimationFrame(tick);
+    };
+
+    this.rafId = window.requestAnimationFrame(tick);
+  }
+
+  private stopDemoClock(): void {
+    if (this.rafId !== null) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  }
+
+  private startDemoSynth(): void {
+    if (typeof window === 'undefined') return;
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+
+      if (!this.demoCtx) {
+        this.demoCtx = new AudioCtx();
+        this.demoMasterGain = this.demoCtx.createGain();
+        this.demoMasterGain.gain.value = (this.muted ? 0 : this.volume) * 0.14;
+        this.demoMasterGain.connect(this.demoCtx.destination);
+      }
+
+      if (this.demoCtx.state === 'suspended') {
+        this.demoCtx.resume().catch(() => undefined);
+      }
+
+      this.triggerAmbientChord();
+      this.demoChordTimer = window.setInterval(() => {
+        if (this.isPlaying && this.mode === 'demo') {
+          this.triggerAmbientChord();
+        }
+      }, 3600);
+    } catch {
+      // Clock still runs cleanly even if audio hardware is unavailable
+    }
+  }
+
+  private triggerAmbientChord(): void {
+    if (!this.demoCtx || !this.demoMasterGain) return;
+    const ctx = this.demoCtx;
+    const now = ctx.currentTime;
+
+    // Warm mellow major-7th / add9 chord progressions shifted by demoSeed
+    const progressions: number[][][] = [
+      [
+        [220.0, 261.63, 329.63, 392.0], // Am7
+        [174.61, 220.0, 261.63, 329.63], // Fmaj7
+        [196.0, 246.94, 293.66, 392.0], // G6
+        [164.81, 246.94, 293.66, 329.63], // Em7
+      ],
+      [
+        [196.0, 246.94, 293.66, 369.99], // Gmaj7
+        [164.81, 196.0, 246.94, 329.63], // Em7
+        [130.81, 196.0, 246.94, 329.63], // Cmaj7
+        [146.83, 220.0, 261.63, 329.63], // D9sus
+      ],
+      [
+        [146.83, 220.0, 261.63, 329.63], // Dm9
+        [196.0, 246.94, 293.66, 349.23], // G7
+        [130.81, 196.0, 246.94, 293.66], // Cmaj9
+        [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      ],
+    ];
+
+    const prog = progressions[this.demoSeed % progressions.length];
+    const chord = prog[this.demoChordStep % prog.length];
+    this.demoChordStep += 1;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(920, now);
+    filter.frequency.exponentialRampToValueAtTime(420, now + 3.4);
+    filter.connect(this.demoMasterGain);
+
+    chord.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const noteGain = ctx.createGain();
+      osc.type = idx === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.detune.setValueAtTime((idx - 1.5) * 4, now);
+
+      noteGain.gain.setValueAtTime(0.0001, now);
+      noteGain.gain.exponentialRampToValueAtTime(idx === 0 ? 0.28 : 0.14, now + 0.45);
+      noteGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.5);
+
+      osc.connect(noteGain);
+      noteGain.connect(filter);
+      osc.start(now);
+      osc.stop(now + 3.6);
+    });
+  }
+
+  private stopDemoSynth(): void {
+    if (this.demoChordTimer !== null) {
+      window.clearInterval(this.demoChordTimer);
+      this.demoChordTimer = null;
+    }
+  }
+}
