@@ -1,0 +1,38 @@
+import type { Track, LyricsDocument } from '../types';
+import { buildLyricsDocument } from '../lyrics';
+
+export const UNKNOWN_COVER='/covers/unknown.svg';
+function params(t: Pick<Track,'title'|'artist'|'album'|'durationSec'>){
+  return new URLSearchParams({title:t.title,artist:t.artist,album:t.album,duration:String(t.durationSec)});
+}
+async function get<T>(kind:string,t:Track):Promise<T|null>{
+  const res=await fetch(`/api/music/${kind}?${params(t)}`,{signal:AbortSignal.timeout(70000)});
+  if(!res.ok)throw new Error('Service indisponible');
+  return (await res.json()).result as T|null;
+}
+export async function fetchLyrics(t:Track):Promise<LyricsDocument|null>{
+  const result=await get<{raw:string;instrumental:boolean}>('lyrics',t);
+  if(!result?.raw)return null;
+  const doc=buildLyricsDocument(t.id,result.raw,'lrclib');
+  return {...doc,language:'und',translationLanguage:undefined,lines:doc.lines.map(l=>({...l,translation:undefined}))};
+}
+export async function fetchCover(t:Track){
+  return get<{coverUrl:string;releaseId:string;source:string}>('cover',t);
+}
+export async function readAudioTags(file:File):Promise<{title?:string;artist?:string;album?:string;duration?:number;coverUrl?:string}>{
+  try {
+    const {parseBlob}=await import('music-metadata');
+    const {common,format}=await parseBlob(file,{duration:false});
+    const picture=common.picture?.find(p=>p.type==='Cover (front)')||common.picture?.[0];
+    let coverUrl:string|undefined;
+    if(picture && picture.data.length<=4_000_000 && /^image\/(jpeg|png|webp)$/.test(picture.format)){
+      coverUrl=await new Promise<string>((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(String(reader.result));
+        reader.onerror=reject;
+        reader.readAsDataURL(new Blob([new Uint8Array(picture.data)],{type:picture.format}));
+      });
+    }
+    return {title:common.title,artist:common.artist,album:common.album,duration:format.duration,coverUrl};
+  }catch{return {};}
+}
