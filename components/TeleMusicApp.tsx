@@ -59,7 +59,7 @@ import { libraryRepo } from '@/lib/indexeddb';
 import { parseAudioFileName } from '@/lib/library-utils';
 import {buildSmartMixes,hashAudio,contentHashMatch} from '@/lib/smart-library';
 import {useListeningHistory} from '@/hooks/use-listening-history';
-import { buildLyricsDocument } from '@/lib/lyrics';
+import { buildLyricsDocument, getActiveLyricIndex } from '@/lib/lyrics';
 import {detectVisualizerProfile} from '@/lib/visualizer-profile';
 import {profileSignature,type CatalogProfile} from '@/lib/services/profile-catalog';
 import { fetchCover, readAudioTags, UNKNOWN_COVER, fetchAmll, readEmbeddedGenre } from '@/lib/services/music-client';
@@ -1046,8 +1046,32 @@ export default function TeleMusicApp() {
     const publish=()=>nativeBridge()?.postMessage('discord:update:'+JSON.stringify({enabled:Boolean(settings.discordPresence)&&!settings.offlineMode,title:isPlaying&&settings.discordPresence?currentTrack?.title||'':'',artist:isPlaying&&settings.discordPresence?currentTrack?.artist||'':'',position:readAudioTime(),duration:durationSec}));
     publish();const timer=window.setInterval(publish,15000);return()=>clearInterval(timer);
   },[settings.discordPresence,settings.offlineMode,currentTrack?.id,currentTrack?.title,currentTrack?.artist,isPlaying,durationSec,seekRevision,readAudioTime]);
-  const mini=useNativeMedia(currentTrack,isPlaying,durationSec,currentTimeSec,{play:()=>{if(!isPlaying)void handleTogglePlay();},pause:()=>{if(isPlaying)void handleTogglePlay();},toggle:()=>void handleTogglePlay(),prev:handlePrev,next:handleNext,seek:handleSeek,read:readAudioTime});
-  useDesktopIsland(currentTrack,isPlaying,currentTimeSec,durationSec,readSpectrum);
+  const islandLyric = useMemo(() => {
+    if (!activeLyrics?.lines?.length) return '';
+    if (!activeLyrics.synced) return activeLyrics.lines[0]?.text || '';
+    const nowMs = currentTimeSec * 1000;
+    if (nowMs + settings.lyricsOffsetMs < activeLyrics.lines[0].timeMs - 600) return '';
+    const idx = getActiveLyricIndex(activeLyrics.lines, nowMs, settings.lyricsOffsetMs);
+    return idx >= 0 ? activeLyrics.lines[idx]?.text || '' : '';
+  }, [activeLyrics, currentTimeSec, settings.lyricsOffsetMs]);
+  const mini=useNativeMedia(currentTrack,isPlaying,durationSec,currentTimeSec,{
+    play:()=>{if(!isPlaying)void handleTogglePlay();},
+    pause:()=>{if(isPlaying)void handleTogglePlay();},
+    toggle:()=>void handleTogglePlay(),
+    prev:handlePrev,
+    next:handleNext,
+    seek:handleSeek,
+    read:readAudioTime,
+    favorite:()=>{if(currentTrack)handleToggleFavorite(currentTrack.id);},
+    volumeDelta:(d)=>handleVolumeChange(Math.max(0,Math.min(1,Math.round(((muted?0:volume)+d)*100)/100))),
+    openImmersive:()=>changeImmersive(true),
+    openQueue:()=>navigate('library'),
+  });
+  useDesktopIsland(currentTrack,isPlaying,currentTimeSec,durationSec,readSpectrum,{
+    lyric:islandLyric,
+    favorite:Boolean(currentTrack&&favoriteIds.includes(currentTrack.id)),
+    volume:muted?0:volume,
+  });
   const windowVisible=useWindowVisible();
   const [effectsReady,setEffectsReady]=useState(()=>typeof document!=="undefined"&&document.documentElement.dataset.tmLaunching!=="true");
   useEffect(()=>{let t:number;const resume=()=>{clearTimeout(t);t=window.setTimeout(()=>setEffectsReady(true),1200);};if(document.documentElement.dataset.tmLaunching!=="true")resume();window.addEventListener("tm-launch-complete",resume);return()=>{clearTimeout(t);window.removeEventListener("tm-launch-complete",resume)}},[]);
