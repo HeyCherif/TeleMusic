@@ -30,7 +30,6 @@ partial class MusicWindow {
             string title = Convert.ToString(d["title"]), artist = Convert.ToString(d["artist"]);
             title = title.Substring(0, Math.Min(180, title.Length));
             artist = artist.Substring(0, Math.Min(180, artist.Length));
-            if (d.ContainsKey("waveform")) island.SetWaveform(d["waveform"] as System.Collections.IEnumerable);
             island.UpdateState(title, artist, Convert.ToBoolean(d["playing"]), Convert.ToDouble(d["position"]), Convert.ToDouble(d["duration"]));
         } catch { }
     }
@@ -40,28 +39,32 @@ partial class MusicWindow {
 sealed class MusicIsland : Form {
     readonly Action<string> action;
     readonly Screen screen;
-    readonly Timer motion = new Timer { Interval = 16 }, guard = new Timer { Interval = 320 };
+    readonly Timer motion = new Timer { Interval = 15 };
+    readonly Timer guard = new Timer { Interval = 250 };
+    readonly Timer hoverTimer = new Timer { Interval = 90 };
+    readonly Timer leaveTimer = new Timer { Interval = 340 };
     readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
-    readonly Font titleFont = new Font("Segoe UI", 13.5f, FontStyle.Bold, GraphicsUnit.Pixel);
-    readonly Font titleExpFont = new Font("Segoe UI", 15f, FontStyle.Bold, GraphicsUnit.Pixel);
-    readonly Font artistFont = new Font("Segoe UI", 11.5f, FontStyle.Regular, GraphicsUnit.Pixel);
+
+    readonly Font titleCompactFont = new Font("Segoe UI", 12.5f, FontStyle.Bold, GraphicsUnit.Pixel);
+    readonly Font titleExpFont = new Font("Segoe UI", 14.5f, FontStyle.Bold, GraphicsUnit.Pixel);
+    readonly Font artistFont = new Font("Segoe UI", 12f, FontStyle.Regular, GraphicsUnit.Pixel);
     readonly Font timeFont = new Font("Segoe UI", 10.5f, FontStyle.Regular, GraphicsUnit.Pixel);
 
     Image artwork;
     string title = "TeleMusic", artist = "Sound in Glass";
-    bool expanded, playing, preview, hidden, notchMode = true;
-    double position, duration, w = 140, h = 32, toW = 264, toH = 36, previewUntil, lastState;
+    bool expanded, playing, preview, hidden, notchMode = true, pointerInside;
+    double position, duration, w = 180, h = 30, toW = 228, toH = 32, previewUntil, lastState;
     double velocityW, velocityH, lastFrame;
-    float[] spectrum = new float[5], targetSpectrum = new float[5], waveform = new float[0];
+    float[] spectrum = new float[5], targetSpectrum = new float[5];
     bool dragging;
-    int hover; // 0=none, 1=prev, 2=play, 3=next, 4=restore, 5=modeToggle
+    int hover; // 0=none, 1=prev, 2=play, 3=next, 4=restore, 5=modeToggle, 6=scrub
     Color tint = Color.FromArgb(236, 142, 106);
 
     int S(double n) { return (int)Math.Round(n * DeviceDpi / 96.0); }
     int PadX { get { return S(18); } }
-    int PadTop { get { return notchMode ? 0 : S(10); } }
-    int PadBottom { get { return S(20); } }
-    int Ear { get { return notchMode ? 12 : 0; } }
+    int PadTop { get { return notchMode ? 0 : S(8); } }
+    int PadBottom { get { return S(22); } }
+    int Ear { get { return notchMode ? 11 : 0; } }
 
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT rect);
@@ -98,14 +101,30 @@ sealed class MusicIsland : Form {
         Text = "TeleMusic Dynamic Island";
         AccessibleName = Text;
         Cursor = Cursors.Hand;
+
         Shown += (s, e) => {
-            Animate(264, 36);
+            Animate(228, 32);
             RenderLayered();
             motion.Start();
             guard.Start();
         };
         motion.Tick += (s, e) => Frame();
         guard.Tick += (s, e) => CheckFullscreen();
+        hoverTimer.Tick += (s, e) => {
+            hoverTimer.Stop();
+            if (pointerInside && !expanded) SetExpanded(true);
+        };
+        leaveTimer.Tick += (s, e) => {
+            leaveTimer.Stop();
+            if (!pointerInside && !dragging && expanded && !Bounds.Contains(Cursor.Position)) SetExpanded(false);
+        };
+    }
+
+    void SetExpanded(bool open) {
+        if (expanded == open) return;
+        expanded = open;
+        preview = false;
+        Animate(expanded ? 376 : 228, expanded ? 152 : 32);
     }
 
     void Animate(double width, double height) {
@@ -119,34 +138,28 @@ sealed class MusicIsland : Form {
         double now = clock.Elapsed.TotalMilliseconds;
         if (preview && now >= previewUntil) {
             preview = false;
-            if (!expanded) Animate(264, 36);
+            if (!expanded) Animate(228, 32);
         }
         double dt = Math.Min(.05, Math.Max(.001, (now - lastFrame) / 1000));
         lastFrame = now;
         int steps = (int)Math.Ceiling(dt / .004);
         double step = dt / steps;
         for (int i = 0; i < steps; i++) {
-            velocityW += (460 * (toW - w) - 34 * velocityW) / .86 * step;
-            velocityH += (460 * (toH - h) - 34 * velocityH) / .86 * step;
+            velocityW += (520 * (toW - w) - 38 * velocityW) / .85 * step;
+            velocityH += (520 * (toH - h) - 38 * velocityH) / .85 * step;
             w += velocityW * step;
             h += velocityH * step;
         }
         bool settled = Math.Abs(w - toW) < .1 && Math.Abs(h - toH) < .1 && Math.Abs(velocityW) < 1 && Math.Abs(velocityH) < 1;
         if (settled) { w = toW; h = toH; velocityW = velocityH = 0; }
-        for (int i = 0; i < 5; i++) spectrum[i] += (targetSpectrum[i] - spectrum[i]) * .30f;
+        for (int i = 0; i < 5; i++) spectrum[i] += (targetSpectrum[i] - spectrum[i]) * .32f;
         if (Visible) RenderLayered();
         if (settled && !playing && !preview) motion.Stop();
     }
 
-    void Toggle() {
-        expanded = !expanded;
-        preview = false;
-        Animate(expanded ? 396 : 264, expanded ? 196 : 36);
-    }
-
     void ToggleMode() {
         notchMode = !notchMode;
-        if (!expanded) Animate(preview ? 304 : 264, 36);
+        if (!expanded) Animate(preview ? 290 : 228, 32);
         else RenderLayered();
     }
 
@@ -158,34 +171,60 @@ sealed class MusicIsland : Form {
         return new PointF(px - ox, py - oy);
     }
 
+    protected override void OnMouseEnter(EventArgs e) {
+        base.OnMouseEnter(e);
+        pointerInside = true;
+        leaveTimer.Stop();
+        if (!expanded) {
+            hoverTimer.Stop();
+            hoverTimer.Start();
+        }
+    }
+
+    protected override void OnMouseLeave(EventArgs e) {
+        base.OnMouseLeave(e);
+        pointerInside = false;
+        hoverTimer.Stop();
+        if (hover != 0) { hover = 0; if (Visible) RenderLayered(); }
+        if (expanded && !dragging) {
+            leaveTimer.Stop();
+            leaveTimer.Start();
+        }
+    }
+
     protected override void OnMouseDown(MouseEventArgs e) {
         base.OnMouseDown(e);
         if (e.Button == MouseButtons.Right) { action("restore"); return; }
         if (e.Button != MouseButtons.Left) return;
         var pt = LogicalPoint(e);
         if (pt.X < 0 || pt.X > w || pt.Y < 0 || pt.Y > h) return;
-        if (expanded && h > 170) {
-            if (Math.Abs(pt.Y - (h - 90)) < 15 && pt.X >= 18 && pt.X <= w - 18) {
+
+        if (expanded && h > 130) {
+            // Artwork click -> restore main window
+            if (pt.X >= 14 && pt.X <= 74 && pt.Y >= 12 && pt.Y <= 72) {
+                action("restore");
+                return;
+            }
+            // Scrub bar (y around h - 54)
+            if (Math.Abs(pt.Y - (h - 54)) < 12 && pt.X >= 18 && pt.X <= w - 18) {
                 dragging = true;
                 Capture = true;
                 SeekAt(pt.X, false);
                 return;
             }
-            if (pt.Y >= 14 && pt.Y <= 44 && pt.X >= w - 42 && pt.X <= w - 12) {
-                ToggleMode();
-                return;
-            }
-            if (pt.Y > 134) {
+            // Bottom row actions
+            if (pt.Y > h - 42) {
                 double delta = pt.X - w / 2;
-                if (Math.Abs(delta) < 26) action("toggle");
-                else if (delta >= -86 && delta <= -26) action("prev");
-                else if (delta >= 26 && delta <= 86) action("next");
-                else if (pt.X > w - 48) action("restore");
-                else Toggle();
+                if (Math.Abs(delta) < 22) action("toggle");
+                else if (delta >= -70 && delta <= -22) action("prev");
+                else if (delta >= 22 && delta <= 70) action("next");
+                else if (pt.X < 46) ToggleMode();
+                else if (pt.X > w - 46) action("restore");
                 return;
             }
+        } else {
+            SetExpanded(true);
         }
-        Toggle();
     }
 
     void SeekAt(double x, bool commit) {
@@ -201,21 +240,18 @@ sealed class MusicIsland : Form {
         var pt = LogicalPoint(e);
         if (dragging) SeekAt(pt.X, false);
         int next = 0;
-        if (expanded && h > 170) {
-            if (pt.Y >= 14 && pt.Y <= 44 && pt.X >= w - 42 && pt.X <= w - 12) next = 5;
-            else if (pt.Y > 134) {
-                if (Math.Abs(pt.X - w / 2) < 26) next = 2;
-                else if (pt.X > w / 2 - 86 && pt.X < w / 2 - 26) next = 1;
-                else if (pt.X > w / 2 + 26 && pt.X < w / 2 + 86) next = 3;
-                else if (pt.X > w - 48) next = 4;
+        if (expanded && h > 130) {
+            if (Math.Abs(pt.Y - (h - 54)) < 12 && pt.X >= 18 && pt.X <= w - 18) next = 6;
+            else if (pt.Y > h - 42) {
+                double delta = pt.X - w / 2;
+                if (Math.Abs(delta) < 22) next = 2;
+                else if (delta >= -70 && delta <= -22) next = 1;
+                else if (delta >= 22 && delta <= 70) next = 3;
+                else if (pt.X < 46) next = 5;
+                else if (pt.X > w - 46) next = 4;
             }
         }
         if (next != hover) { hover = next; if (Visible) RenderLayered(); }
-    }
-
-    protected override void OnMouseLeave(EventArgs e) {
-        base.OnMouseLeave(e);
-        if (hover != 0) { hover = 0; if (Visible) RenderLayered(); }
     }
 
     protected override void OnMouseUp(MouseEventArgs e) {
@@ -224,6 +260,10 @@ sealed class MusicIsland : Form {
             dragging = false;
             Capture = false;
             SeekAt(LogicalPoint(e).X, true);
+            if (!pointerInside && !Bounds.Contains(Cursor.Position)) {
+                leaveTimer.Stop();
+                leaveTimer.Start();
+            }
         }
     }
 
@@ -238,18 +278,6 @@ sealed class MusicIsland : Form {
         }
     }
 
-    public void SetWaveform(System.Collections.IEnumerable data) {
-        if (data == null) return;
-        var list = new List<float>();
-        foreach (var item in data) {
-            if (list.Count >= 96) break;
-            double v = Convert.ToDouble(item);
-            if (Double.IsNaN(v) || Double.IsInfinity(v)) v = 0;
-            list.Add((float)Math.Max(0, Math.Min(1, v)));
-        }
-        waveform = list.ToArray();
-    }
-
     void CheckFullscreen() {
         var fg = GetForegroundWindow();
         if (fg == Handle || fg == IntPtr.Zero) return;
@@ -259,9 +287,8 @@ sealed class MusicIsland : Form {
         bool full = r.Left <= b.Left + 2 && r.Top <= b.Top + 2 && r.Right >= b.Right - 2 && r.Bottom >= b.Bottom - 2;
         if (full && !hidden) { hidden = true; Hide(); }
         else if (!full && hidden) { hidden = false; Show(); RenderLayered(); motion.Start(); }
-        if (expanded && !Bounds.Contains(Cursor.Position) && (MouseButtons & MouseButtons.Left) != 0) {
-            expanded = false;
-            Animate(264, 36);
+        if (expanded && !dragging && !Bounds.Contains(Cursor.Position)) {
+            if (!leaveTimer.Enabled) leaveTimer.Start();
         }
     }
 
@@ -277,8 +304,8 @@ sealed class MusicIsland : Form {
         lastState = clock.Elapsed.TotalMilliseconds;
         if (changed && !expanded) {
             preview = true;
-            previewUntil = lastState + 2800;
-            Animate(304, 36);
+            previewUntil = lastState + 2600;
+            Animate(290, 32);
         }
         motion.Start();
         if (Visible) RenderLayered();
@@ -306,13 +333,13 @@ sealed class MusicIsland : Form {
                 for (int y = 0; y < 12; y++)
                     for (int x = 0; x < 12; x++) {
                         var c = sample.GetPixel(x, y);
-                        double weight = .12 + c.GetSaturation() * c.GetBrightness();
+                        double weight = .14 + c.GetSaturation() * c.GetBrightness();
                         rr += c.R * weight; gg += c.G * weight; bb += c.B * weight; total += weight;
                     }
                 tint = Color.FromArgb(
-                    Math.Min(255, (int)(rr / total * .68 + 82)),
-                    Math.Min(255, (int)(gg / total * .68 + 82)),
-                    Math.Min(255, (int)(bb / total * .68 + 82)));
+                    Math.Min(255, (int)(rr / total * .72 + 78)),
+                    Math.Min(255, (int)(gg / total * .72 + 78)),
+                    Math.Min(255, (int)(bb / total * .72 + 78)));
             }
         }
         if (Visible) RenderLayered();
@@ -373,7 +400,7 @@ sealed class MusicIsland : Form {
 
         var bounds = screen.Bounds;
         int winX = bounds.Left + (bounds.Width - bmpW) / 2;
-        int winY = notchMode ? bounds.Top : screen.WorkingArea.Top + S(6) - PadTop;
+        int winY = notchMode ? bounds.Top : screen.WorkingArea.Top + S(8) - PadTop;
 
         using (var bmp = new Bitmap(bmpW, bmpH, PixelFormat.Format32bppPArgb))
         using (var g = Graphics.FromImage(bmp)) {
@@ -384,85 +411,94 @@ sealed class MusicIsland : Form {
             g.ScaleTransform(dpiScale, dpiScale);
             g.TranslateTransform(padX, padTop);
 
-            float amount = Math.Max(0f, Math.Min(1f, (height - 36f) / 160f));
-            float radius = notchMode ? (16f + amount * 12f) : Math.Min(height / 2f, 28f);
+            float amount = Math.Max(0f, Math.Min(1f, (height - 32f) / 120f));
+            float radius = notchMode ? (14f + amount * 10f) : Math.Min(height / 2f, 24f);
 
-            // Soft multi-layered drop shadow
-            for (int s = 4; s >= 1; s--) {
-                float spread = s * 2.4f;
-                int alpha = (int)((18 + amount * 14) * (5 - s) / 4f);
-                using (var sp = BuildNotchPath(-spread * 0.45f, notchMode ? 0f : spread * 0.55f, width + spread * 0.9f, height + spread * 0.7f, radius + spread * 0.4f, Ear))
-                using (var sb = new SolidBrush(Color.FromArgb(alpha, 0, 0, 0)))
-                    g.FillPath(sb, sp);
+            // Soft outer drop shadow (only visible when expanded or in island mode)
+            if (!notchMode || amount > 0.04f) {
+                float shadowScale = notchMode ? amount : 1f;
+                for (int s = 4; s >= 1; s--) {
+                    float spread = s * 2.5f;
+                    int alpha = (int)((16 + amount * 16) * shadowScale * (5 - s) / 4f);
+                    using (var sp = BuildNotchPath(-spread * 0.4f, notchMode ? 0f : spread * 0.5f, width + spread * 0.8f, height + spread * 0.65f, radius + spread * 0.35f, Ear))
+                    using (var sb = new SolidBrush(Color.FromArgb(alpha, 0, 0, 0)))
+                        g.FillPath(sb, sp);
+                }
             }
 
-            // Main sculpted Liquid Glass body
+            // Pure obsidian Notch / Island body (zero bleed-through)
             using (var path = BuildNotchPath(0, 0, width, height, radius, Ear)) {
                 using (var fill = new LinearGradientBrush(
                     new RectangleF(0, 0, width, height),
-                    Color.FromArgb(242, 22, 24, 32),
-                    Color.FromArgb(246, 10, 11, 16),
+                    Color.FromArgb(254, 4, 5, 8),
+                    Color.FromArgb(252, 12, 14, 20),
                     90f))
                     g.FillPath(fill, path);
 
                 var state = g.Save();
                 g.SetClip(path);
 
-                // Adaptive cover aura
-                using (var glowPath = new GraphicsPath()) {
-                    glowPath.AddEllipse(-width * 0.15f, -height * 0.45f, width * 1.3f, height * 1.35f);
-                    using (var glow = new PathGradientBrush(glowPath)) {
-                        glow.CenterColor = Color.FromArgb((int)(46 + amount * 34), tint);
-                        glow.SurroundColors = new[] { Color.FromArgb(0, tint) };
-                        g.FillPath(glow, glowPath);
+                // Subtle colored ambient bloom behind artwork when expanded
+                if (amount > 0.05f) {
+                    using (var glowPath = new GraphicsPath()) {
+                        glowPath.AddEllipse(-20f, -15f, width * 0.72f, height * 0.95f);
+                        using (var glow = new PathGradientBrush(glowPath)) {
+                            glow.CenterColor = Color.FromArgb((int)(42 * amount), tint);
+                            glow.SurroundColors = new[] { Color.FromArgb(0, tint) };
+                            g.FillPath(glow, glowPath);
+                        }
                     }
-                }
-
-                // Specular top glass sheen (island mode) or inner edge highlight
-                if (!notchMode) {
-                    using (var sheen = new LinearGradientBrush(new RectangleF(0, 0, width, height * 0.45f), Color.FromArgb(34, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
-                        g.FillRectangle(sheen, 0, 0, width, height * 0.45f);
                 }
 
                 g.Restore(state);
 
-                // Crisp specular border
-                using (var edge = new Pen(Color.FromArgb((int)(52 + amount * 28), 255, 255, 255), 1f))
-                    g.DrawPath(edge, path);
+                // Hairline inner rim: fades from 0 at top bezel to subtle glass sheen at bottom
+                if (notchMode) {
+                    using (var rimBrush = new LinearGradientBrush(
+                        new RectangleF(0, 0, width, height),
+                        Color.FromArgb(0, 255, 255, 255),
+                        Color.FromArgb((int)(34 + amount * 24), 255, 255, 255),
+                        90f))
+                    using (var edge = new Pen(rimBrush, 1f))
+                        g.DrawPath(edge, path);
+                } else {
+                    using (var edge = new Pen(Color.FromArgb((int)(48 + amount * 24), 255, 255, 255), 1f))
+                        g.DrawPath(edge, path);
+                }
             }
 
             // Artwork
-            float artSize = 22f + amount * 34f;
-            float artX = 11f + amount * 7f;
-            float artY = (notchMode ? 6f : 7f) + amount * 10f;
+            float artSize = 20f + amount * 34f;
+            float artX = 12f + amount * 6f;
+            float artY = (notchMode ? 6f : 6f) + amount * 9f;
             var artRect = new RectangleF(artX, artY, artSize, artSize);
-            using (var artPath = RoundedRect(artRect, 7f + amount * 7f)) {
+            using (var artPath = RoundedRect(artRect, 6f + amount * 7f)) {
                 if (artwork != null) {
                     var state = g.Save();
                     g.SetClip(artPath);
                     g.DrawImage(artwork, artRect);
                     g.Restore(state);
                 } else {
-                    using (var b = new SolidBrush(Color.FromArgb(80, tint))) g.FillPath(b, artPath);
+                    using (var b = new SolidBrush(Color.FromArgb(90, tint))) g.FillPath(b, artPath);
                 }
-                using (var rim = new Pen(Color.FromArgb(65, 255, 255, 255), .8f)) g.DrawPath(rim, artPath);
+                using (var rim = new Pen(Color.FromArgb(55, 255, 255, 255), .75f)) g.DrawPath(rim, artPath);
             }
 
             // Title & Artist
-            float tx = artRect.Right + 10f;
-            float ty = (notchMode ? 4f : 4f) + amount * 14f;
-            float textW = Math.Max(1f, width - tx - (expanded ? 74f : 46f));
-            if (amount > .25f) {
-                TextAt(g, title, titleExpFont, new RectangleF(tx, ty, textW, 22f), Color.White);
-                TextAt(g, artist, artistFont, new RectangleF(tx, ty + 21f, textW, 16f), Color.FromArgb(185, 192, 206));
+            float tx = artRect.Right + (expanded ? 12f : 9f);
+            float textW = Math.Max(1f, width - tx - (expanded ? 54f : 42f));
+            if (amount > .28f) {
+                float ty = 17f;
+                TextAt(g, title, titleExpFont, new RectangleF(tx, ty, textW, 21f), Color.White);
+                TextAt(g, artist, artistFont, new RectangleF(tx, ty + 21f, textW, 17f), Color.FromArgb(168, 174, 188));
             } else {
-                TextAt(g, title, titleFont, new RectangleF(tx, (height - 18f) / 2f - 0.5f, textW, 18f), Color.White);
+                TextAt(g, title, titleCompactFont, new RectangleF(tx, (height - 17f) / 2f, textW, 17f), Color.FromArgb(242, 244, 248));
             }
 
-            // 5-bar Live Spectrum
-            using (var pen = new Pen(tint, 2.4f)) {
+            // 5-bar Live Colored Visualizer
+            using (var pen = new Pen(tint, 2.3f)) {
                 pen.StartCap = pen.EndCap = LineCap.Round;
-                float specX = width - (expanded ? 68f : 35f);
+                float specX = width - (expanded ? 42f : 34f);
                 float specY = expanded ? 34f : height / 2f;
                 for (int i = 0; i < 5; i++) {
                     float bar = playing ? 3.5f + 12f * spectrum[i] : 3.5f;
@@ -474,82 +510,71 @@ sealed class MusicIsland : Form {
             double current = Math.Min(duration, position + elapsed);
             double progress = duration > 0 ? current / duration : 0;
 
-            // Compact bottom progress hairline
-            if (amount < .85f && duration > 0) {
-                int a = (int)(220 * (1f - amount));
-                using (var p = new Pen(Color.FromArgb(a, tint), 1.8f)) {
-                    p.StartCap = p.EndCap = LineCap.Round;
-                    float lineY = height - 2.2f;
-                    float padLine = 16f;
-                    g.DrawLine(p, padLine, lineY, padLine + (width - padLine * 2f) * (float)progress, lineY);
-                }
-            }
+            // Expanded sleek progress bar & transport controls
+            if (amount > .12f) {
+                int a = (int)(255 * Math.Min(1f, (amount - .1f) * 1.15f));
 
-            // Expanded Live Activity Card controls
-            if (amount > .08f) {
-                int a = (int)(255 * Math.Min(1f, amount * 1.25f));
+                // Sleek glowing progress capsule
+                float py = height - 54f, left = 20f, right = width - 20f, trackW = right - left;
+                float barH = hover == 6 || dragging ? 5f : 3.5f;
+                using (var bgBrush = new SolidBrush(Ink((int)(a * .18f), 255)))
+                using (var bgPath = RoundedRect(new RectangleF(left, py - barH / 2f, trackW, barH), barH / 2f))
+                    g.FillPath(bgBrush, bgPath);
 
-                // Notch / Island mode toggle pill button (top right)
-                var modeRect = new RectangleF(width - 38f, 20f, 22f, 22f);
-                using (var mp = RoundedRect(modeRect, 11f))
-                using (var mb = new SolidBrush(Ink(hover == 5 ? (int)(a * .22f) : (int)(a * .1f), 255))) {
-                    g.FillPath(mb, mp);
-                    using (var pen = new Pen(Ink((int)(a * .75f), 255), 1.3f)) {
-                        if (notchMode) {
-                            g.DrawLine(pen, modeRect.X + 6, modeRect.Y + 8, modeRect.Right - 6, modeRect.Y + 8);
-                            g.DrawRectangle(pen, modeRect.X + 7, modeRect.Y + 11, 8, 4);
-                        } else {
-                            g.DrawRectangle(pen, modeRect.X + 6, modeRect.Y + 8, 10, 6);
-                        }
-                    }
+                float fillW = Math.Max(barH, trackW * (float)progress);
+                using (var fgBrush = new SolidBrush(Color.FromArgb(a, tint)))
+                using (var fgPath = RoundedRect(new RectangleF(left, py - barH / 2f, fillW, barH), barH / 2f))
+                    g.FillPath(fgBrush, fgPath);
+
+                if (hover == 6 || dragging) {
+                    float kx = left + trackW * (float)progress;
+                    using (var kb = new SolidBrush(Color.FromArgb(a, Color.White)))
+                        g.FillEllipse(kb, kx - 5f, py - 5f, 10f, 10f);
                 }
 
-                // Waveform scrub bar
-                float wy = height - 90f, left = 20f, right = width - 20f;
-                if (waveform.Length > 0) {
-                    float gap = (right - left) / waveform.Length;
-                    float penW = Math.Max(1.2f, gap * .58f);
-                    using (var activePen = new Pen(Color.FromArgb(a, tint), penW))
-                    using (var idlePen = new Pen(Ink(a, 68), penW)) {
-                        activePen.StartCap = activePen.EndCap = LineCap.Round;
-                        idlePen.StartCap = idlePen.EndCap = LineCap.Round;
-                        for (int i = 0; i < waveform.Length; i++) {
-                            float x = left + (i + .5f) * gap;
-                            float bar = 3f + waveform[i] * 21f;
-                            g.DrawLine(i / (float)waveform.Length <= progress ? activePen : idlePen, x, wy - bar / 2f, x, wy + bar / 2f);
-                        }
-                    }
-                } else {
-                    using (var bg = new Pen(Ink(a, 62), 3f)) { bg.StartCap = bg.EndCap = LineCap.Round; g.DrawLine(bg, left, wy, right, wy); }
-                    using (var fg = new Pen(Color.FromArgb(a, tint), 3f)) { fg.StartCap = fg.EndCap = LineCap.Round; g.DrawLine(fg, left, wy, left + (right - left) * (float)progress, wy); }
-                }
-
-                TextAt(g, FormatTime(current), timeFont, new RectangleF(left - 2f, wy + 13f, 60f, 15f), Ink(a, 175));
-                using (var brush = new SolidBrush(Ink(a, 175)))
+                TextAt(g, FormatTime(current), timeFont, new RectangleF(left, py + 8f, 52f, 14f), Ink((int)(a * .62f), 255));
+                using (var brush = new SolidBrush(Ink((int)(a * .62f), 255)))
                 using (var fmt = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center })
-                    g.DrawString("-" + FormatTime(Math.Max(0, duration - current)), timeFont, brush, new RectangleF(right - 60f, wy + 13f, 60f, 15f), fmt);
+                    g.DrawString("-" + FormatTime(Math.Max(0, duration - current)), timeFont, brush, new RectangleF(right - 52f, py + 8f, 52f, 14f), fmt);
 
-                // Transport buttons
-                float cy = height - 34f, cx = width / 2f;
+                // Bottom row: Notch/Island toggle (left) | Prev Play Next (center) | Open App (right)
+                float cy = height - 22f, cx = width / 2f;
+
+                // Mode toggle (left)
+                if (hover == 5) {
+                    using (var hb = new SolidBrush(Ink((int)(a * .14f), 255))) g.FillEllipse(hb, 17f, cy - 13f, 26f, 26f);
+                }
+                using (var mp = new Pen(Ink((int)(a * .65f), 255), 1.3f)) {
+                    if (notchMode) {
+                        g.DrawLine(mp, 24f, cy - 3f, 36f, cy - 3f);
+                        g.DrawRectangle(mp, 25f, cy, 10f, 5f);
+                    } else {
+                        g.DrawRectangle(mp, 24f, cy - 3f, 12f, 6f);
+                    }
+                }
+
+                // Transport buttons (center)
                 if (hover == 1 || hover == 3) {
-                    using (var hb = new SolidBrush(Ink(a, 42)))
-                        g.FillEllipse(hb, cx + (hover == 1 ? -60f : 60f) - 19f, cy - 19f, 38f, 38f);
+                    using (var hb = new SolidBrush(Ink((int)(a * .14f), 255)))
+                        g.FillEllipse(hb, cx + (hover == 1 ? -46f : 46f) - 16f, cy - 16f, 32f, 32f);
                 }
-                using (var pb = new SolidBrush(Ink(a, hover == 2 ? 220 : 248)))
-                    g.FillEllipse(pb, cx - 22f, cy - 22f, 44f, 44f);
-                DrawIcon(g, cx - 60f, cy, "prev", a);
+                if (hover == 2) {
+                    using (var hb = new SolidBrush(Ink((int)(a * .18f), 255)))
+                        g.FillEllipse(hb, cx - 18f, cy - 18f, 36f, 36f);
+                }
+                DrawIcon(g, cx - 46f, cy, "prev", a);
                 DrawIcon(g, cx, cy, playing ? "pause" : "play", a);
-                DrawIcon(g, cx + 60f, cy, "next", a);
+                DrawIcon(g, cx + 46f, cy, "next", a);
 
-                // Restore main window icon (bottom right)
+                // Restore main window (right)
                 if (hover == 4) {
-                    using (var hb = new SolidBrush(Ink(a, 38))) g.FillEllipse(hb, width - 41f, cy - 15f, 30f, 30f);
+                    using (var hb = new SolidBrush(Ink((int)(a * .14f), 255))) g.FillEllipse(hb, width - 43f, cy - 13f, 26f, 26f);
                 }
-                using (var p = new Pen(Ink(a, 175), 1.6f)) {
+                using (var p = new Pen(Ink((int)(a * .68f), 255), 1.5f)) {
                     p.StartCap = p.EndCap = LineCap.Round;
-                    g.DrawLine(p, width - 31f, cy + 5f, width - 22f, cy - 4f);
-                    g.DrawLine(p, width - 28f, cy - 4f, width - 22f, cy - 4f);
-                    g.DrawLine(p, width - 22f, cy - 4f, width - 22f, cy + 2f);
+                    g.DrawLine(p, width - 34f, cy + 4f, width - 26f, cy - 4f);
+                    g.DrawLine(p, width - 31f, cy - 4f, width - 26f, cy - 4f);
+                    g.DrawLine(p, width - 26f, cy - 4f, width - 26f, cy + 1f);
                 }
             }
 
@@ -579,11 +604,11 @@ sealed class MusicIsland : Form {
     }
 
     static void DrawIcon(Graphics g, float x, float y, string type, int alpha) {
-        float size = type == "play" || type == "pause" ? 10f : 7.5f;
-        using (var b = new SolidBrush(Ink(alpha, type == "play" || type == "pause" ? 18 : 245))) {
+        float size = type == "play" || type == "pause" ? 8.5f : 6.5f;
+        using (var b = new SolidBrush(Ink(alpha, 250))) {
             if (type == "pause") {
-                using (var l = RoundedRect(new RectangleF(x - 7f, y - 9f, 5f, 18f), 2.5f)) g.FillPath(b, l);
-                using (var r = RoundedRect(new RectangleF(x + 2f, y - 9f, 5f, 18f), 2.5f)) g.FillPath(b, r);
+                using (var l = RoundedRect(new RectangleF(x - 5.5f, y - 7.5f, 4f, 15f), 2f)) g.FillPath(b, l);
+                using (var r = RoundedRect(new RectangleF(x + 1.5f, y - 7.5f, 4f, 15f), 2f)) g.FillPath(b, r);
                 return;
             }
             int d = type == "prev" ? -1 : 1;
@@ -593,7 +618,7 @@ sealed class MusicIsland : Form {
                 new PointF(x - size * d + offset, y + size),
                 new PointF(x + (size + 2f) * d + offset, y)
             });
-            if (type != "play") g.FillRectangle(b, x + 9.5f * d - 1f, y - 7.5f, 2.3f, 15f);
+            if (type != "play") g.FillRectangle(b, x + 8f * d - 1f, y - 6.5f, 2f, 13f);
         }
     }
 
@@ -601,8 +626,10 @@ sealed class MusicIsland : Form {
         if (disposing) {
             motion.Dispose();
             guard.Dispose();
+            hoverTimer.Dispose();
+            leaveTimer.Dispose();
             if (artwork != null) artwork.Dispose();
-            titleFont.Dispose();
+            titleCompactFont.Dispose();
             titleExpFont.Dispose();
             artistFont.Dispose();
             timeFont.Dispose();
