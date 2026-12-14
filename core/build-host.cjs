@@ -1,0 +1,21 @@
+const fs=require('fs'),path=require('path');
+const desktop=path.resolve(__dirname,'../desktop');
+let s=fs.readFileSync(path.join(desktop,'TeleMusic-v70.cs'),'utf8').replace(/\r\n/g,'\n');
+function r(a,b){if(!s.includes(a))throw Error('Missing '+a.slice(0,90));s=s.replace(a,b);}
+s=s.replace('TeleMusic | Sound in Glass','TeleMusic Core | Prototype local').replaceAll('launch-v70.log','launch-core.log').replaceAll('webview-profile','core-prototype-profile').replaceAll('http://127.0.0.1:3000/','https://telemusic-core.local/index.html');
+const a=s.indexOf('    async Task<bool> Ready()'),b=s.indexOf('    void Reveal()',a);
+if(a<0||b<0)throw Error('Server methods missing');
+s=s.slice(0,a)+s.slice(b);
+r('            var serverTask=EnsureServer();','            if(!File.Exists(Path.Combine(root,@"core\\dist\\index.html")))throw new Exception("Build Core indisponible.");');
+r('            if(!await serverTask||closing)return;', '            if(closing)return;');
+r('            web.CoreWebView2.NavigationStarting+=(s,e)=>{Uri u;if(!Uri.TryCreate(e.Uri,UriKind.Absolute,out u)||u.Scheme!="http"||u.Host!="127.0.0.1"||u.Port!=3000)e.Cancel=true;};',`            web.CoreWebView2.SetVirtualHostNameToFolderMapping("telemusic-core.local",Path.Combine(root,@"core\\dist"),CoreWebView2HostResourceAccessKind.DenyCors);
+            web.CoreWebView2.AddWebResourceRequestedFilter("https://telemusic-core.local/api/music/*",CoreWebView2WebResourceContext.All);
+            web.CoreWebView2.WebResourceRequested+=(s,e)=>{if(e.Request.Uri.StartsWith("https://telemusic-core.local/api/music/",StringComparison.Ordinal)){e.Response=env.CreateWebResourceResponse(new MemoryStream(System.Text.Encoding.UTF8.GetBytes("{\\"error\\":\\"Prototype hors connexion\\"}")),503,"Offline prototype","Content-Type: application/json\\r\\nCache-Control: no-store");}};
+            web.CoreWebView2.NavigationStarting+=(s,e)=>{Uri u;if(!Uri.TryCreate(e.Uri,UriKind.Absolute,out u)||u.Scheme!="https"||u.Host!="telemusic-core.local"||!u.IsDefaultPort)e.Cancel=true;};`);
+r('trayMenu.Items.Add("Ouvrir TeleMusic"','trayMenu.Items.Add("Ouvrir TeleMusic Core"');
+r('Text="TeleMusic",ContextMenuStrip','Text="TeleMusic Core (prototype)",ContextMenuStrip');
+r('    Process server; bool closing=false,revealed=false;','    bool closing=false,revealed=false;');
+r('if(server!=null){try{if(!server.HasExited)server.Kill();}catch{}server.Dispose();}','');
+s=s.replace('Mark("navigation_failed")','Mark("navigation_failed:"+e.WebErrorStatus.ToString())');
+fs.writeFileSync(path.join(desktop,'TeleMusic-Core.cs'),s);
+console.log('Core host generated; separate origin and profile, no server.');

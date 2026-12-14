@@ -28,15 +28,15 @@ html:has(.tm-titlebar),html:has(.tm-titlebar) body,html:has(.tm-titlebar) #root{
 #tm-native-edge{display:none!important}
 .tm-app:has(.tm-titlebar) .tm-titlebar{background:linear-gradient(110deg,rgba(var(--accent-r),var(--accent-g),var(--accent-b),.065),rgba(255,255,255,.018) 55%,transparent);border-bottom:1px solid rgba(255,255,255,.065)}
 :root{--tm-motion-ease:cubic-bezier(.22,1,.36,1)}
-@keyframes tm-continuity-enter{from{opacity:0;transform:translate3d(0,8px,0) scale(.994)}to{opacity:1;transform:none}}
+@keyframes tm-continuity-enter{from{opacity:0;transform:translate3d(0,12px,0)}65%{opacity:1}to{opacity:1;transform:none}}
 @keyframes tm-immersive-arrive{from{opacity:0;transform:translate3d(0,7px,0) scale(.99)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:no-preference){
-html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-page-enter{animation:tm-continuity-enter 300ms var(--tm-motion-ease) both}
+html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-page-enter{animation:tm-continuity-enter 320ms var(--tm-motion-ease) both}
 html[data-tm-motion=full]:not([data-eco-mode=true]):not([data-tm-player-transition=true]) .tm-immersive-header{animation:tm-immersive-arrive 340ms var(--tm-motion-ease) both}
 html[data-tm-motion=full]:not([data-eco-mode=true]) :is(.tm-window-actions button,.tm-mini-controls button,.tm-dock-actions button,.tm-dock-transport button,.glass-button){transition:transform 170ms var(--tm-motion-ease),background-color 190ms ease,color 190ms ease,border-color 190ms ease,opacity 190ms ease}
 html[data-tm-motion=full]:not([data-eco-mode=true]) :is(.tm-window-actions button,.tm-mini-controls button,.tm-dock-actions button,.tm-dock-transport button,.glass-button):active{transform:scale(.94)}
 html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-smart-card{transition:transform 250ms var(--tm-motion-ease),background-color 220ms ease,border-color 220ms ease}
-html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-smart-card:hover{transform:translateY(-2px)}
+html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-smart-card:hover{transform:perspective(850px) translateY(-4px) rotateX(1.5deg)}
 html[data-tm-motion=full]:not([data-eco-mode=true]) .ambient-backdrop{transition:background-color 500ms ease}
 html[data-tm-motion=soft]:not([data-eco-mode=true]) .tm-page-enter{animation:tm-continuity-enter 140ms ease-out both}
 }
@@ -62,7 +62,7 @@ html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-dock-track>button:first-
 html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-dock-track>button:first-child:active{transform:scale(.96)}
 html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-dock-console .tm-dock-play:hover{transform:scale(1.055)}
 html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-dock-console .tm-dock-play:active{transform:scale(.95)}
-html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-page-enter{animation-duration:280ms}
+
 html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-page-enter :is(.group.glass-g1,.group.glass-g1-subtle){transition-property:background-color,border-color,transform,opacity;transition-duration:180ms;transition-timing-function:var(--tm-motion-ease)}
 html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-page-enter :is(button.group.glass-g1,button.group.glass-g1-subtle):hover{transform:translateY(-1px)}
 }

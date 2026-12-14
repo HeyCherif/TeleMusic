@@ -8,7 +8,7 @@ export function useNativeMedia(track:Track|null,playing:boolean,duration:number,
  const [mini,setMini]=useState(false),ref=useRef(controls);ref.current=controls;
  useEffect(()=>{
   const host=nativeBridge(),receive=(e:MessageEvent)=>{
-   switch(e.data){case 'window:mini:on':setMini(true);break;case 'window:mini:off':setMini(false);break;case 'media:toggle':ref.current.toggle();break;case 'media:play':ref.current.play();break;case 'media:pause':ref.current.pause();break;case 'media:prev':ref.current.prev();break;case 'media:next':ref.current.next();break;}
+   if(typeof e.data==='string'&&e.data.startsWith('media:seek:')){const t=Number(e.data.slice(11));if(Number.isFinite(t)&&t>=0)ref.current.seek(t);return;}switch(e.data){case 'window:mini:on':setMini(true);break;case 'window:mini:off':setMini(false);break;case 'media:toggle':ref.current.toggle();break;case 'media:play':ref.current.play();break;case 'media:pause':ref.current.pause();break;case 'media:prev':ref.current.prev();break;case 'media:next':ref.current.next();break;}
   };
   host?.addEventListener('message',receive);host?.postMessage('window:state');
   if('mediaSession' in navigator){

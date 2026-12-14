@@ -1,0 +1,10 @@
+const fs=require('fs'),path=require('path'),d=path.resolve(__dirname,'../desktop');
+const result=JSON.parse(fs.readFileSync('E:/TeleMusic-cache/core-migration-result.json','utf8'));
+if(!result.ok||result.counts.tracks!==170||result.verifiedAudio!==647129137)throw Error('Migration non vérifiée');
+let s=fs.readFileSync(path.join(d,'TeleMusic-CoreServices.cs'),'utf8').replaceAll('core-prototype-profile','core-migrated-profile').replaceAll('launch-core-services.log','launch-core-migrated.log').replace('TeleMusic Core | Prototype local','TeleMusic Core | Bibliothèque migrée').replace('TeleMusic Core (prototype)','TeleMusic Core (migration)');
+fs.writeFileSync(path.join(d,'TeleMusic-CoreMigrated.cs'),s);
+let q=s.replaceAll('launch-core-migrated.log','launch-core-migrated-qa.log').replace('        SetupTray();','        ShowInTaskbar=false;Opacity=0;SetupTray();');
+q=q.replace('PublishState();Mark("revealed");','PublishState();Mark("revealed");web.CoreWebView2.IsMuted=true;web.CoreWebView2.ExecuteScriptAsync(File.ReadAllText(Path.Combine(root,@"core\\qa-migrated.js")));');
+q=q.replace('                switch(cmd){','                if(cmd.StartsWith("qa:")){File.WriteAllText(Path.Combine(cache,"core-migrated-qa-result.json"),cmd.Substring(3));Close();return;}\n                switch(cmd){');
+q=q.replace('window.__TELEMUSIC_DESKTOP__=true;','window.__TELEMUSIC_DESKTOP__=true;Object.defineProperty(navigator,"online".replace("online","onLine"),{get:()=>false});'.replaceAll('"','\\"'));
+fs.writeFileSync(path.join(d,'TeleMusic-CoreMigratedQA.cs'),q);

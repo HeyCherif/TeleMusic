@@ -1,6 +1,8 @@
 'use client';
 import {tr,useUILanguage} from '@/lib/ui-locale';
 import ImportHistory from './ImportHistory';
+import {isMobileShell} from '@/lib/platform';
+import {getUILanguage} from '@/lib/ui-locale';
 
 import React, { useMemo, useRef, useState, useEffect, useDeferredValue } from 'react';
 import {pageWindow} from '@/lib/pagination';
@@ -39,6 +41,7 @@ import {TrackEditor,DuplicateStudio} from './LibraryStudio';
 import type {LibraryEdit} from '@/lib/library-studio';
 
 interface LibraryViewProps {
+  onExplore?:import('@/lib/collection-groups').Explore;
   tracks: Track[];
   lyricsStates?: Record<string,LyricsState>;
   onRetryMissingLyrics?:()=>void;
@@ -71,7 +74,7 @@ interface LibraryViewProps {
 }
 
 function LibraryView({
-  tracks,
+  tracks,onExplore,
   lyricsStates={},
   onRetryMissingLyrics,metadataSearching,onRetryMetadata,recognitionOnline=false,onConfirmRecognition,onEditTrack,acousticAuto=false,acousticProgress,onAcousticAuto,
   playlists,
@@ -418,7 +421,7 @@ function LibraryView({
                               >
                                 {track.title}
                               </button>
-                              <span className="tm-library-inline-artist text-[12px] text-white/65 truncate" title={track.artist}>{track.artist}</span>
+                              <span className="tm-library-inline-artist text-[12px] text-white/65 truncate" title={track.artist}>{onExplore?<><button className="tm-record-link" onClick={e=>onExplore('artists',track,e.currentTarget)}>{track.artist}</button> · <button className="tm-record-link" onClick={e=>onExplore('albums',track,e.currentTarget)}>{track.album}</button></>:track.artist}</span>
                               <span className="text-[11.5px] text-[#8E98A6] block truncate">
                                 {track.source === 'local'
                                   ? `${formatFileSize(track.fileSizeBytes)} · ${lyricsLabels[lyricsStates[track.id]||"queued"]}`
@@ -430,12 +433,12 @@ function LibraryView({
 
                         {/* Artiste */}
                         <td className="py-2.5 px-3 text-[13.5px] text-[#B9C0CA] truncate max-w-[160px]">
-                          {track.artist}
+                          {onExplore?<button type="button" className="tm-record-link" onClick={e=>onExplore('artists',track,e.currentTarget)}>{track.artist}</button>:track.artist}
                         </td>
 
                         {/* Album */}
                         <td className="py-2.5 px-3 text-[13.5px] text-[#8E98A6] truncate max-w-[150px]">
-                          {track.album}
+                          {onExplore?<button type="button" className="tm-record-link" onClick={e=>onExplore('albums',track,e.currentTarget)}>{track.album}</button>:track.album}
                         </td>
 
                         {/* Source */}
@@ -540,6 +543,7 @@ function LibraryView({
 
         {/* Right Floating Glass Side Panel (Matches Planche 03 Solstice) */}
         {activeTab==="youtube" && <div className="tm-library-import flex flex-col gap-4 min-w-0">
+          {isMobileShell()&&<p className="glass-g1 rounded-xl p-3 text-xs text-white/70">{getUILanguage()==="en"?"Mobile preview: local audio and lyric files are supported. Online imports will use a dedicated mobile service.":getUILanguage()==="es"?"Vista previa móvil: archivos de audio y letras locales. Las importaciones en línea requieren un servicio móvil.":"Préversion mobile : fichiers audio et paroles locaux. Les importations en ligne nécessitent un service adapté au mobile."}</p>}
           {/* YouTube Playlist URL Importer Card */}
           <div className="tm-import-form glass-g1 rounded-2xl p-4">
             <h2 className="text-[13.5px] font-medium text-[#F4F5F7]">{tr("Importer depuis YouTube ")}</h2>

@@ -27,48 +27,157 @@ static class Program {
         }catch(Exception ex){MessageBox.Show(ex.Message,"TeleMusic");}
     }
 }
-class Splash : Panel {
-    readonly Timer timer = new Timer { Interval=16 };
+class Splash : Form {
+    protected override bool ShowWithoutActivation {get{return true;}}
+    protected override CreateParams CreateParams {
+        get{var cp=base.CreateParams;cp.ExStyle|=0x08000000;return cp;}
+    }
+    readonly Timer timer = new Timer { Interval=24 };
     readonly Stopwatch clock = Stopwatch.StartNew();
     public string Message=NativeLocale.T("Initialisation de TeleMusic");
     bool paused=false;
-    public void SetPaused(bool value){paused=value;if(value||!Visible)timer.Stop();else timer.Start();}
+    public void SetPaused(bool value){paused=value;if(value||!Visible)timer.Stop();else if(animate)timer.Start();}
     public void SetPhase(string value){Message=value;Invalidate();}
-    public void SetError(string value){Message=value;timer.Stop();Invalidate();}
-    public Splash() { DoubleBuffered=true; Dock=DockStyle.Fill; timer.Tick+=(s,e)=>Invalidate(); timer.Start(); }
-    protected override void OnVisibleChanged(EventArgs e){base.OnVisibleChanged(e);if(Visible&&!paused)timer.Start();else timer.Stop();}
-    protected override void Dispose(bool disposing) { if(disposing) timer.Dispose(); base.Dispose(disposing); }
-    protected override void OnPaint(PaintEventArgs e) {
-        if(Width<1||Height<1)return;
-        var g=e.Graphics; g.SmoothingMode=SmoothingMode.AntiAlias;
-        g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-        using(var bg=new LinearGradientBrush(ClientRectangle,Color.FromArgb(45,39,49),Color.FromArgb(16,19,24),65f)) g.FillRectangle(bg,ClientRectangle);
-        float t=(float)clock.Elapsed.TotalSeconds, scale=Math.Min(1f,Width/900f);
-        float cx=Width/2f, cy=Height/2f-50*scale, size=86*scale;
-        using(var halo=new GraphicsPath()){halo.AddEllipse(cx-260*scale,cy-250*scale,520*scale,500*scale);using(var light=new PathGradientBrush(halo)){light.CenterColor=Color.FromArgb(48,172,151,195);light.SurroundColors=new[]{Color.Transparent};g.FillPath(light,halo);}}
-        float intro=1f-(float)Math.Pow(1-Math.Min(1f,t/.45f),3);size*=.9f+.1f*intro;
-        var r=new RectangleF(cx-size/2,cy-size/2-35*scale,size,size);
-        using(var path=Rounded(r,25*scale))
-        using(var glass=new LinearGradientBrush(r,Color.FromArgb(106,146,137,168),Color.FromArgb(235,35,39,50),65f))
-        using(var edge=new Pen(Color.FromArgb(110,228,221,245),1.2f*scale)) {g.FillPath(glass,path);g.DrawPath(edge,path);}
-        float[] bars={.32f,.65f,1f,.65f,.32f};
-        using(var pen=new Pen(Color.FromArgb(235,199,184,220),4f*scale)) {
-            pen.StartCap=pen.EndCap=LineCap.Round;
-            for(int i=0;i<bars.Length;i++){float h=(15+bars[i]*35)*(0.91f+0.09f*(float)Math.Sin(t*4+i*.75))*scale;float x=cx+(i-2)*12*scale;g.DrawLine(pen,x,cy-35*scale-h/2,x,cy-35*scale+h/2);}
-        }
-        using(var fmt=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center})
-        using(var title=new Font("Segoe UI",26*scale,FontStyle.Bold))
-        using(var sub=new Font("Segoe UI",12*scale))
-        using(var muted=new SolidBrush(Color.FromArgb(175,181,193))) {
-            g.DrawString("TeleMusic",title,Brushes.White,new RectangleF(0,cy+38*scale,Width,55*scale),fmt);
-            g.DrawString("Sound in Glass",sub,muted,new RectangleF(0,cy+88*scale,Width,28*scale),fmt);
-            g.DrawString(Message,sub,muted,new RectangleF(0,cy+134*scale,Width,35*scale),fmt);
-            float lineW=176*scale, lineY=cy+185*scale;
-            using(var rail=new Pen(Color.FromArgb(40,255,255,255),2*scale))g.DrawLine(rail,cx-lineW/2,lineY,cx+lineW/2,lineY);
-            float segment=56*scale, pos=(float)(.5-.5*Math.Cos(t*1.9));
-            float x1=cx-lineW/2+(lineW-segment)*pos;var streak=new RectangleF(x1,lineY-2*scale,segment,4*scale);using(var glow=new LinearGradientBrush(streak,Color.FromArgb(0,200,184,222),Color.FromArgb(0,200,184,222),0f)){glow.InterpolationColors=new ColorBlend{Colors=new[]{Color.FromArgb(0,200,184,222),Color.FromArgb(230,232,218,246),Color.FromArgb(0,200,184,222)},Positions=new[]{0f,.5f,1f}};g.FillRectangle(glow,streak);}
+    public void SetError(string value){Message=value;timer.Stop();clock.Stop();Invalidate();}
+    public Splash() {
+        DoubleBuffered=true;ShowInTaskbar=false;FormBorderStyle=FormBorderStyle.None;
+        AutoScaleMode=AutoScaleMode.None;StartPosition=FormStartPosition.Manual;
+        BackColor=Color.FromArgb(22,24,37);
+        // A layered, non-activating window keeps the compositor underneath painting.
+        Opacity=.998;
+        timer.Tick+=(s,e)=>Invalidate();
+    }
+    protected override void OnVisibleChanged(EventArgs e){base.OnVisibleChanged(e);if(Visible&&!paused&&animate)timer.Start();else timer.Stop();}
+    Bitmap backdrop;
+    float snapshotTime=-1;
+    readonly bool animate=SystemInformation.IsMenuAnimationEnabled && !SystemInformation.HighContrast;
+    protected override void Dispose(bool disposing) {
+        if(disposing){timer.Dispose();if(backdrop!=null)backdrop.Dispose();}
+        base.Dispose(disposing);
+    }
+    protected override void OnSizeChanged(EventArgs e){
+        if(backdrop!=null){backdrop.Dispose();backdrop=null;}
+        base.OnSizeChanged(e);
+    }
+    static void Glow(Graphics g,float x,float y,float w,float h,Color color){
+        using(var shape=new GraphicsPath()){
+            shape.AddEllipse(x-w/2,y-h/2,w,h);
+            using(var brush=new PathGradientBrush(shape)){
+                brush.CenterColor=color;
+                brush.SurroundColors=new[]{Color.FromArgb(0,color)};
+                brush.FocusScales=new PointF(.03f,.03f);
+                g.FillPath(brush,shape);
+            }
         }
     }
+    readonly LaunchPalette palette=new LaunchPalette();
+    Bitmap BackgroundFrame(){
+        return backdrop??(backdrop=palette.Draw(Width,Height));
+    }
+    Color Tint(Color neutral,double strength){
+        return LaunchPalette.Mix(neutral,palette.Accent,strength);
+    }
+    float ScaleFactor {get{return Math.Max(.1f,Math.Min(Math.Min(Width/850f,Height/620f),DeviceDpi/96f));}}
+    void PaintMark(Graphics g,float t){
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+        float p=animate?Math.Min(1,t/.52f):1;
+        p=1-(float)Math.Pow(1-p,3);
+        g.TranslateTransform(80,80);g.ScaleTransform(.82f+.18f*p,.82f+.18f*p);
+        Glow(g,0,0,158,158,Color.FromArgb((int)(90*p),palette.Accent));
+        var rect=new RectangleF(-46,-46,92,92);
+        using(var path=Rounded(rect,27))
+        using(var glass=new LinearGradientBrush(rect,Color.FromArgb(158,161,209),Color.FromArgb(43,42,69),64f))
+        using(var edge=new LinearGradientBrush(rect,Color.FromArgb(230,248,255,255),Color.FromArgb(60,212,197,255),65f))
+        using(var pen=new Pen(edge,1.3f)){
+            glass.InterpolationColors=new ColorBlend{
+                Colors=new[]{Tint(Color.White,.48),Tint(Color.FromArgb(50,50,53),.54),Tint(Color.FromArgb(18,19,23),.26),Tint(Color.FromArgb(39,40,45),.38)},
+                Positions=new[]{0f,.32f,.78f,1f}};
+            g.FillPath(glass,path);g.DrawPath(pen,path);
+            var state=g.Save();g.SetClip(path);
+            var band=new RectangleF(-185+((t*.35f)%1)*370,-80,96,160);
+            using(var light=new LinearGradientBrush(band,Color.Transparent,Color.White,0f)){
+                light.InterpolationColors=new ColorBlend{Colors=new[]{Color.Transparent,Color.FromArgb(29,250,250,255),Color.Transparent},Positions=new[]{0f,.5f,1f}};
+                g.RotateTransform(24);g.FillRectangle(light,band);
+            }
+            g.Restore(state);
+        }
+        float[] bars={.35f,.66f,1,.66f,.35f};
+        using(var pen=new Pen(Color.FromArgb((int)(255*p),248,245,255),5.3f)){
+            pen.StartCap=pen.EndCap=LineCap.Round;
+            for(int i=0;i<5;i++){
+                float h=bars[i]*24*p*(1+.12f*(float)Math.Sin(t*4+i*.85f));
+                g.DrawLine(pen,(i-2)*11,-h,(i-2)*11,h);
+            }
+        }
+    }
+    void PaintLabel(Graphics g,float t){
+        g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+        float p=animate?Math.Min(1,Math.Max(0,(t-.10f)/.43f)):1;
+        g.TranslateTransform(0,6*(1-p));
+        using(var fmt=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center})
+        using(var title=new Font("Segoe UI",34,FontStyle.Bold,GraphicsUnit.Pixel))
+        using(var sub=new Font("Segoe UI",16,FontStyle.Regular,GraphicsUnit.Pixel))
+        using(var status=new Font("Segoe UI",12,FontStyle.Regular,GraphicsUnit.Pixel))
+        using(var white=new SolidBrush(Color.FromArgb((int)(255*p),250,249,255)))
+        using(var silver=new SolidBrush(Color.FromArgb((int)(226*p),Tint(Color.White,.22)))){
+            g.DrawString("TeleMusic",title,white,new RectangleF(0,0,540,50),fmt);
+            g.DrawString("Sound in Glass",sub,silver,new RectangleF(0,50,540,28),fmt);
+            g.DrawString(Message,status,silver,new RectangleF(0,128,540,42),fmt);
+        }
+        using(var line=new Pen(Color.FromArgb((int)(45*p),209,213,252),1.5f))g.DrawLine(line,187,113,353,113);
+        float energy=1;
+        float x=187+110*(.5f-.5f*(float)Math.Cos(t*2.15));
+        // Keep the shimmer local during the handoff so it cannot jump across the rail.
+        if(snapshotTime>=0){
+            float origin=187+110*(.5f-.5f*(float)Math.Cos(snapshotTime*2.15));
+            x=origin+Math.Max(-1,Math.Min(1,(x-origin)/10))*9;
+            energy=.72f+.28f*(float)Math.Cos((t-snapshotTime)*7.5f);
+        }
+        var gleam=new RectangleF(x,112,56,2);
+        using(var brush=new LinearGradientBrush(gleam,Color.Transparent,Color.White,0f)){
+            brush.InterpolationColors=new ColorBlend{Colors=new[]{Color.Transparent,Color.FromArgb((int)(230*p*energy),Tint(Color.White,.34)),Color.Transparent},Positions=new[]{0f,.5f,1f}};
+            g.FillRectangle(brush,gleam);
+        }
+    }
+    static Bitmap Layer(int width,int height,float scale,float t,Action<Graphics,float> draw){
+        var image=new Bitmap((int)Math.Ceiling(width*scale),(int)Math.Ceiling(height*scale));
+        using(var g=Graphics.FromImage(image)){g.ScaleTransform(scale,scale);draw(g,t);}
+        return image;
+    }
+    static string Png(Bitmap bitmap){
+        using(var stream=new MemoryStream()){
+            bitmap.Save(stream,System.Drawing.Imaging.ImageFormat.Png);
+            return Convert.ToBase64String(stream.ToArray());
+        }
+    }
+    string Render(Graphics g,bool export){
+        float scale=ScaleFactor,t=animate&&clock.IsRunning?(float)clock.Elapsed.TotalSeconds:1;
+        if(export)snapshotTime=t;
+        if(snapshotTime>=0)t=snapshotTime;
+        int x=Width/2,y=Height/2-(int)(74*scale);
+        using(var mark=Layer(160,160,scale,snapshotTime<0?t:snapshotTime,PaintMark))
+        using(var label=Layer(540,180,scale,t,PaintLabel)){
+            int left=x-mark.Width/2,top=y-mark.Height/2,lx=x-label.Width/2,ly=y+(int)(62*scale);
+            if(!export){
+                g.DrawImageUnscaled(BackgroundFrame(),0,0);
+                g.DrawImageUnscaled(mark,left,top);g.DrawImageUnscaled(label,lx,ly);
+                return null;
+            }
+            var json=new System.Web.Script.Serialization.JavaScriptSerializer{MaxJsonLength=10000000};
+            return json.Serialize(new {width=Width,height=Height,left,top,lx,ly,background=Png(BackgroundFrame()),mark=Png(mark),label=Png(label),animate});
+        }
+    }
+    public string Snapshot(){
+        // Freeze and repaint the exact native frame exported to WebView2.
+        timer.Stop();
+        string frame=Render(null,true);
+        Refresh();
+        return frame;
+    }
+    protected override void OnPaint(PaintEventArgs e){
+        if(Width>0&&Height>0)Render(e.Graphics,false);
+    }
+
     static GraphicsPath Rounded(RectangleF r,float radius) {float d=radius*2;var p=new GraphicsPath();p.AddArc(r.X,r.Y,d,d,180,90);p.AddArc(r.Right-d,r.Y,d,d,270,90);p.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);p.AddArc(r.X,r.Bottom-d,d,d,90,90);p.CloseFigure();return p;}
 }
 partial class MusicWindow : Form {
@@ -109,13 +218,13 @@ partial class MusicWindow : Form {
         PublishState();
     }
     void SetupTray(){
-        trayMenu=new ContextMenuStrip();trayMenu.Items.Add(NativeLocale.T("Ouvrir TeleMusic Core"),null,(s,e)=>RestoreWindow());trayPlay=new ToolStripMenuItem(NativeLocale.T("Lecture / Pause"),null,(s,e)=>Post("media:toggle"));trayMenu.Items.Add(trayPlay);trayMenu.Items.Add(NativeLocale.T("Précédent"),null,(s,e)=>Post("media:prev"));trayMenu.Items.Add(NativeLocale.T("Suivant"),null,(s,e)=>Post("media:next"));trayMenu.Items.Add(new ToolStripSeparator());trayMenu.Items.Add(NativeLocale.T("Plein ecran"),null,(s,e)=>{RestoreWindow();ToggleFullScreen();});hotkeyMenu=new ToolStripMenuItem(NativeLocale.T("Raccourcis globaux (Ctrl+Alt+P / fleches)"),null,(s,e)=>ToggleHotkeys());trayMenu.Items.Add(hotkeyMenu);trayMenu.Items.Add(new ToolStripSeparator());trayMenu.Items.Add(NativeLocale.T("Quitter TeleMusic"),null,async(s,e)=>{Post("session:flush");await Task.Delay(150);Close();});
+        trayMenu=new ContextMenuStrip();trayMenu.Items.Add(NativeLocale.T("Ouvrir TeleMusic Core"),null,(s,e)=>RestoreWindow());trayPlay=new ToolStripMenuItem(NativeLocale.T("Lecture / Pause"),null,(s,e)=>Post("media:toggle"));trayMenu.Items.Add(trayPlay);trayMenu.Items.Add(NativeLocale.T("PrÃ©cÃ©dent"),null,(s,e)=>Post("media:prev"));trayMenu.Items.Add(NativeLocale.T("Suivant"),null,(s,e)=>Post("media:next"));trayMenu.Items.Add(new ToolStripSeparator());trayMenu.Items.Add(NativeLocale.T("Plein ecran"),null,(s,e)=>{RestoreWindow();ToggleFullScreen();});hotkeyMenu=new ToolStripMenuItem(NativeLocale.T("Raccourcis globaux (Ctrl+Alt+P / fleches)"),null,(s,e)=>ToggleHotkeys());trayMenu.Items.Add(hotkeyMenu);trayMenu.Items.Add(new ToolStripSeparator());trayMenu.Items.Add(NativeLocale.T("Quitter TeleMusic"),null,async(s,e)=>{Post("session:flush");await Task.Delay(150);Close();});
         tray=new NotifyIcon{Icon=Icon??SystemIcons.Application,Text="TeleMusic",ContextMenuStrip=trayMenu,Visible=true};tray.DoubleClick+=(s,e)=>RestoreWindow();
     }
     void UpdateTrayLocale(){
         if(trayMenu==null||trayMenu.Items.Count<9)return;
         trayMenu.Items[0].Text=NativeLocale.T("Ouvrir TeleMusic Core");trayPlay.Text=NativeLocale.T(trayPlaying?"Pause":"Lecture");
-        trayMenu.Items[2].Text=NativeLocale.T("Précédent");trayMenu.Items[3].Text=NativeLocale.T("Suivant");trayMenu.Items[5].Text=NativeLocale.T("Plein ecran");
+        trayMenu.Items[2].Text=NativeLocale.T("PrÃ©cÃ©dent");trayMenu.Items[3].Text=NativeLocale.T("Suivant");trayMenu.Items[5].Text=NativeLocale.T("Plein ecran");
         hotkeyMenu.Text=NativeLocale.T("Raccourcis globaux (Ctrl+Alt+P / fleches)");trayMenu.Items[8].Text=NativeLocale.T("Quitter TeleMusic");
     }
     bool trayPlaying=false;
@@ -126,14 +235,23 @@ partial class MusicWindow : Form {
         Size=new Size(1440,900); MinimumSize=new Size(800,540); StartPosition=FormStartPosition.CenterScreen;
         AutoScaleMode=AutoScaleMode.Dpi;
         FormBorderStyle=FormBorderStyle.None; Padding=new Padding(0);
-        Resize+=(s,e)=>{splash.SetPaused(WindowState==FormWindowState.Minimized);PublishState();};
+        Resize+=(s,e)=>{if(!revealed)splash.SetPaused(WindowState==FormWindowState.Minimized);PublishState();};
         MaximizedBounds=Screen.FromControl(this).WorkingArea;
         BackColor=Color.FromArgb(16,19,24);
         try {Icon=new Icon(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"TeleMusic.ico"));} catch {}
-        web.Dock=DockStyle.Fill; web.Visible=false;web.DefaultBackgroundColor=Color.FromArgb(16,19,24);
-        Controls.Add(web); Controls.Add(splash); splash.BringToFront();
+        web.Dock=DockStyle.Fill; web.Visible=true;web.DefaultBackgroundColor=Color.FromArgb(16,19,24);
+        Controls.Add(web);
+        LocationChanged+=(s,e)=>AlignSplash();
+        ClientSizeChanged+=(s,e)=>AlignSplash();
         SetupTray();VisibleChanged+=(s,e)=>PublishState();
-        Shown+=async(s,e)=>await Initialize();
+        Shown+=async(s,e)=>{
+            AlignSplash();splash.Show(this);splash.Refresh();
+            await Initialize();
+        };
+    }
+    void AlignSplash(){
+        if(!revealed&&WindowState!=FormWindowState.Minimized&&IsHandleCreated)
+            splash.Bounds=RectangleToScreen(ClientRectangle);
     }
     protected override void OnHandleCreated(EventArgs e) {
         base.OnHandleCreated(e); try{int dark=1;DwmSetWindowAttribute(Handle,20,ref dark,4);int color=unchecked((int)0xFFFFFFFE);DwmSetWindowAttribute(Handle,34,ref color,4);int corner=2;DwmSetWindowAttribute(Handle,33,ref corner,4);}catch{}
@@ -150,12 +268,36 @@ partial class MusicWindow : Form {
             if(hit!=1)m.Result=(IntPtr)hit;
         }
     }
-    void Reveal(){
+    bool preparing;
+    async void PrepareLaunch(){
+        if(preparing||revealed||closing)return;
+        preparing=true;
+        try{
+            // Keep the native splash above WebView2 while it prepares the matching layers.
+            AlignSplash();
+            Post("launch:prepare:"+splash.Snapshot());
+            Mark("launch_prepared");
+            await Task.Delay(3000);
+            if(!revealed&&!closing){Mark("launch_fallback");Reveal(false);}
+        }catch(Exception){Reveal(false);}
+    }
+    async void ConfirmFrame(){
+        if(!preparing||revealed||closing)return;
+        try{
+            // requestAnimationFrame runs before compositing. Wait for the WebView surface too.
+            using(var frame=new MemoryStream()){
+                await web.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg,frame);
+            }
+            if(!revealed&&!closing){Mark("launch_composited");Reveal(true);}
+        }catch(Exception){Reveal(false);}
+    }
+    void Reveal(bool animated){
         if(closing||revealed)return;
         revealed=true;
-        web.Visible=true;web.BringToFront();splash.Visible=false;
-        try{web.CoreWebView2.ExecuteScriptAsync("document.documentElement.dataset.tmLaunchReveal='true';setTimeout(()=>delete document.documentElement.dataset.tmLaunchReveal,480);");}catch{}
+        splash.Hide();
+        Post(animated?"launch:play":"launch:cancel");
         PublishState();Mark("revealed");
+        splash.Dispose();
     }
     async Task Initialize() {
         try {
@@ -172,14 +314,31 @@ partial class MusicWindow : Form {
             web.CoreWebView2.WebMessageReceived+=(s,e)=>{
                 if(closing||e.Source!=address)return;
                 string cmd;try{cmd=e.TryGetWebMessageAsString();}catch{return;}
+                if(cmd=="island:toggle"){ToggleIsland();return;}
+                if(cmd=="island:state"){Post(island!=null&&!island.IsDisposed?"island:on":"island:off");return;}
+                if(cmd.StartsWith("island:update:")){IslandState(cmd.Substring(14));return;}
+                if(cmd.StartsWith("island:spectrum:")){if(island!=null&&!island.IsDisposed)island.SetSpectrum(cmd.Substring(16));return;}if(cmd.StartsWith("island:art:")){IslandArt(cmd.Substring(11));return;}
+                if(cmd.StartsWith("launch:palette:")){LaunchPalette.Save(cmd.Substring(15));return;}
                 if(cmd.StartsWith("locale:")){string lang=cmd.Substring(7);if(NativeLocale.Valid(lang)){NativeLocale.Save(cache,lang);UpdateTrayLocale();}return;}
+                if(cmd.StartsWith("update:download:")){DownloadUpdate(cmd.Substring(16));return;}
+                if(cmd=="update:install"){InstallUpdate();return;}
+                if(cmd=="update:folder"){OpenUpdateFolder();return;}
                 if(cmd.StartsWith("discord:update:")){ReceivePresence(cmd.Substring(15));return;}
                 if(cmd.StartsWith("core:request:")){HandleService(cmd.Substring(13));return;}
                 if(cmd.StartsWith("core:import:")){HandleImport(cmd.Substring(12));return;}
                 if(cmd.StartsWith("core:release:")){ReleaseImport(cmd.Substring(13));return;}
                 if(cmd.StartsWith("window:resize:",StringComparison.Ordinal)){int dir;if(WindowState==FormWindowState.Normal&&Int32.TryParse(cmd.Substring(14),out dir)&&dir>=1&&dir<=8){ReleaseCapture();SendMessage(Handle,0x112,(IntPtr)(0xF000+dir),IntPtr.Zero);}return;} switch(cmd){
                     case "window:state":PublishState();break;
-                    case "window:ready":Mark("ui_ready");Reveal();if(presenceTimer==null)InitPresence();break;
+                    case "launch:painted":if(preparing&&!revealed){Mark("launch_painted");ConfirmFrame();}break;
+                    case "launch:skip":if(preparing)Reveal(false);break;
+                    case "launch:done":Mark("launch_done");break;
+                    case "window:ready":
+                        var signal=Environment.GetEnvironmentVariable("TELEMUSIC_UPDATE_EVENT");
+                        if(signal!=null&&signal.StartsWith(@"Local\TeleMusicReady-")){
+                            try{using(var handle=System.Threading.EventWaitHandle.OpenExisting(signal))handle.Set();}catch{}
+                            Environment.SetEnvironmentVariable("TELEMUSIC_UPDATE_EVENT",null);
+                        }
+                        Mark("ui_ready");PrepareLaunch();if(presenceTimer==null)InitPresence();break;
                     case "window:minimize":WindowState=FormWindowState.Minimized;break;
                     case "window:maximize":if(!mini)ToggleMax();break;
                     case "window:mini":ToggleMini();break;
@@ -202,16 +361,16 @@ partial class MusicWindow : Form {
             web.CoreWebView2.NavigationStarting+=(s,e)=>{Uri u;if(!Uri.TryCreate(e.Uri,UriKind.Absolute,out u)||u.Scheme!="https"||u.Host!="telemusic-core.local"||!u.IsDefaultPort)e.Cancel=true;};
             web.CoreWebView2.NewWindowRequested+=(s,e)=>{e.Handled=true;};
             if(closing)return;
-            splash.SetPhase(NativeLocale.T("Ouverture de la bibliothèque"));
+            splash.SetPhase(NativeLocale.T("Ouverture de la bibliothÃ¨que"));
             web.CoreWebView2.NavigationCompleted+=async(s,e)=>{
                 if(closing||revealed)return;
                 if(!e.IsSuccess){splash.SetError(NativeLocale.T("Impossible d'ouvrir TeleMusic."));Mark("navigation_failed:"+e.WebErrorStatus.ToString());return;}
                 Mark("navigation_complete");
                 await Task.Delay(12000);
-                if(!closing&&!revealed){Mark("ui_ready_timeout");Reveal();}
+                if(!closing&&!revealed){Mark("ui_ready_timeout");Reveal(false);}
             };
             web.CoreWebView2.Navigate(address);
-        }catch(Exception ex){if(!closing){splash.SetError(NativeLocale.T("Demarrage impossible. Voir diagnostic.log."));try{File.AppendAllText(Path.Combine(cache,"diagnostic.log"),DateTime.Now.ToString("s")+" "+ex.ToString()+Environment.NewLine);}catch{}Mark("startup_error");}}
+        }catch(Exception ex){if(!closing&&!revealed){splash.SetError(NativeLocale.T("Demarrage impossible. Voir diagnostic.log."));try{File.AppendAllText(Path.Combine(cache,"diagnostic.log"),DateTime.Now.ToString("s")+" "+ex.ToString()+Environment.NewLine);}catch{}Mark("startup_error");}}
     }
-    protected override void OnFormClosed(FormClosedEventArgs e){closing=true;StopPresence();ClearHotkeys();StopImports();StopServices();if(tray!=null){tray.Visible=false;tray.Dispose();}if(trayMenu!=null)trayMenu.Dispose();base.OnFormClosed(e);}
+    protected override void OnFormClosed(FormClosedEventArgs e){closing=true;CloseIsland();StopPresence();ClearHotkeys();StopImports();StopServices();if(tray!=null){tray.Visible=false;tray.Dispose();}if(trayMenu!=null)trayMenu.Dispose();base.OnFormClosed(e);}
 }

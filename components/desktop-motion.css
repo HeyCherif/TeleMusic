@@ -1,0 +1,93 @@
+/* Resolve restored artwork behind the native splash, without tweening through the demo colors. */
+html[data-tm-launching=true] :is(.ambient-backdrop,.tm-living-glass,.tm-app) {transition:none!important}
+
+/* The desktop host sets this marker before the initial React render. */
+html[data-tm-desktop=true] {
+  --tm-swap: 285ms;
+  --tm-press: 160ms;
+  --tm-glide: cubic-bezier(.22,1,.36,1);
+  --tm-shift: 9px;
+}
+html[data-tm-desktop=true][data-tm-motion=soft] {
+  --tm-swap: 145ms;
+  --tm-shift: 0px;
+}
+html[data-tm-switching=true] {view-transition-name:none}
+html[data-tm-switching=true] .tm-main-column > main {view-transition-name:tm-page}
+html[data-tm-desktop=true]::view-transition {pointer-events:none}
+html[data-tm-desktop=true]::view-transition-group(tm-page) {
+  animation-duration:var(--tm-swap);
+  animation-timing-function:var(--tm-glide);
+  overflow:clip;
+}
+html[data-tm-desktop=true]::view-transition-image-pair(tm-page) {isolation:isolate}
+html[data-tm-desktop=true]::view-transition-old(tm-page) {
+  animation:tm-page-leave var(--tm-swap) var(--tm-glide) both;
+  mix-blend-mode:normal;
+}
+html[data-tm-desktop=true]::view-transition-new(tm-page) {
+  animation:tm-page-receive var(--tm-swap) var(--tm-glide) both;
+  mix-blend-mode:normal;
+}
+@keyframes tm-page-leave {
+  from {opacity:1;transform:none}
+  to {opacity:0;transform:translateY(calc(-.6 * var(--tm-shift)))}
+}
+@keyframes tm-page-receive {
+  from {opacity:0;transform:translateY(var(--tm-shift))}
+  to {opacity:1;transform:none}
+}
+/* Avoid replaying the legacy entry animation when the snapshot is released. */
+@supports (view-transition-name:tm-page) {
+  html[data-tm-desktop=true] .tm-page-enter {animation:none!important}
+}
+html[data-tm-desktop=true] .tm-library-surface > .hidden > aside {position:relative}
+html[data-tm-desktop=true] aside[data-indicator=true]::before {
+  content:'';position:absolute;left:6px;top:0;width:3px;height:18px;border-radius:5px;
+  transform:translateY(var(--tm-indicator-y));
+  background:rgb(var(--accent-r),var(--accent-g),var(--accent-b));
+  box-shadow:0 0 10px rgba(var(--accent-r),var(--accent-g),var(--accent-b),.42);
+  pointer-events:none;
+}
+@media(prefers-reduced-motion:no-preference) {
+  html[data-tm-desktop=true][data-tm-motion=full][data-eco-mode=false] aside[data-indicator=true]::before {
+    transition:transform var(--tm-swap) var(--tm-glide),background-color 480ms ease,box-shadow 480ms ease;
+  }
+  html[data-tm-desktop=true][data-tm-motion=full][data-eco-mode=false] aside button {
+    transition:color var(--tm-press) ease,background-color var(--tm-press) ease,border-color var(--tm-press) ease,transform var(--tm-press) var(--tm-glide);
+  }
+  html[data-tm-desktop=true][data-tm-motion=full][data-eco-mode=false] aside button:active {
+    transform:scale(.978);
+  }
+}
+
+
+/* Keep final glass styling stable throughout the handoff. */
+html[data-tm-launching=true] .tm-living-glass{animation-play-state:paused!important}
+
+/* One continuous atmosphere across the title bar and content. */
+html[data-tm-desktop=true] .tm-app:not(:has(.tm-player-layer[data-open=true],.tm-mini-v130)) .tm-window-frame,
+html[data-tm-desktop=true] .tm-app:not(:has(.tm-player-layer[data-open=true],.tm-mini-v130)) .tm-content-frame,
+html[data-tm-desktop=true] .tm-app .tm-window-frame .tm-titlebar{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+html[data-tm-desktop=true] .tm-app .tm-titlebar{isolation:auto}
+html[data-tm-desktop=true] .tm-app .tm-titlebar-drag{background:transparent}
+html[data-tm-desktop=true][data-tm-launching=true] .tm-content-frame{animation:none!important}
+html[data-tm-desktop=true][data-tm-launching=true] #tm-native-edge{visibility:hidden}
+
+/* Smooth track-change crossfade inside the immersive player */
+@keyframes tm-track-art-in {
+  from {opacity:0;transform:scale(.965) translate3d(0,6px,0)}
+  to {opacity:1;transform:none}
+}
+@keyframes tm-track-meta-in {
+  from {opacity:0;transform:translate3d(0,5px,0)}
+  to {opacity:1;transform:none}
+}
+@media(prefers-reduced-motion:no-preference) {
+  html[data-tm-motion=full]:not([data-eco-mode=true]):not([data-tm-player-transition=true]) .tm-track-art-enter {
+    animation:tm-track-art-in 320ms var(--tm-glide) both;
+  }
+  html[data-tm-motion=full]:not([data-eco-mode=true]):not([data-tm-player-transition=true]) .tm-track-meta-enter {
+    animation:tm-track-meta-in 260ms var(--tm-glide) both;
+  }
+}

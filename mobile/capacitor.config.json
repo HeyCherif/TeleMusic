@@ -1,0 +1,14 @@
+{
+  "appId": "com.heycherif.telemusic",
+  "appName": "TeleMusic",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never"
+  }
+}

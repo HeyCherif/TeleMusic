@@ -3,9 +3,9 @@
 .tm-app .tm-content-frame{isolation:isolate}
 .tm-app .tm-library-surface{position:absolute;inset:0;display:flex;overflow:hidden;opacity:1}
 .tm-app .tm-library-surface[data-open=true]{pointer-events:none}
-.tm-app .tm-player-layer{position:absolute;inset:0;z-index:20;overflow:hidden;background:#10141d;opacity:0;visibility:hidden;pointer-events:none;transition:opacity 460ms cubic-bezier(.22,1,.36,1),visibility 0s linear 460ms}
-.tm-app .tm-player-layer[data-open=true]{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 460ms cubic-bezier(.22,1,.36,1),visibility 0s}
-@starting-style{.tm-app .tm-player-layer[data-open=true]{opacity:0}}
+.tm-app .tm-player-layer{position:absolute;inset:0;z-index:20;overflow:hidden;background:#10141d;opacity:0;visibility:hidden;pointer-events:none;transition:opacity 420ms cubic-bezier(.22,1,.36,1),transform 420ms cubic-bezier(.22,1,.36,1),visibility 0s linear 420ms;transform:translate3d(0,10px,0) scale(.992)}
+.tm-app .tm-player-layer[data-open=true]{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity 420ms cubic-bezier(.22,1,.36,1),transform 420ms cubic-bezier(.22,1,.36,1),visibility 0s}
+html:not([data-tm-player-transition=true]) .tm-app .tm-player-layer[data-open=true]{@starting-style{opacity:0;transform:translate3d(0,10px,0) scale(.992)}}
 html[data-tm-motion=off] .tm-app .tm-player-layer,html[data-eco-mode=true] .tm-app .tm-player-layer{transition:none}
 @media(prefers-reduced-motion:reduce){.tm-app .tm-player-layer{transition:none}}
 html[data-tm-player-transition=true] .tm-app [data-tm-shared-cover]{visibility:hidden!important;opacity:0!important}

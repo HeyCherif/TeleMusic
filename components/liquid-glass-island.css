@@ -1,0 +1,131 @@
+/* ==========================================================================
+   TeleMusic — Apple iOS 26 Liquid Glass Dynamic Island & Sculpted Glass Notch
+   Light (Pearl Glass) & Dark (Frosted Graphite Glass) optical layers
+   ========================================================================== */
+
+:root {
+  /* Adaptive Artwork Palette (RGB space-separated triplets) */
+  --tm-accent-1: 232 146 112;
+  --tm-accent-2: 196 108 118;
+  --tm-accent-3: 68 82 118;
+
+  /* Glass Intensity Controls */
+  --tm-glass-blur: 28px;
+  --tm-glass-elevated-alpha: 0.82;
+
+  /* Light Mode Tokens (Pearl Glass) */
+  --tm-surface-rgb: 255 255 255;
+  --tm-surface-elevated-rgb: 252 253 255;
+  --tm-text-primary: #141720;
+  --tm-text-secondary: #485063;
+  --tm-text-muted: #6C7488;
+  --tm-border-hairline: rgba(20, 23, 32, 0.13);
+  --tm-border-strong: rgba(20, 23, 32, 0.22);
+  --tm-specular-top: rgba(255, 255, 255, 0.92);
+  --tm-specular-side: rgba(255, 255, 255, 0.55);
+  --tm-pill-active-bg: rgba(20, 23, 32, 0.11);
+  --tm-pill-hover-bg: rgba(20, 23, 32, 0.06);
+  --tm-cta-bg: #181C27;
+  --tm-cta-text: #F8F9FC;
+}
+
+.dark {
+  --tm-glass-elevated-alpha: 0.56;
+  --tm-surface-rgb: 36 39 49;
+  --tm-surface-elevated-rgb: 48 52 65;
+  --tm-text-primary: #F5F6FA;
+  --tm-text-secondary: rgba(240, 242, 248, 0.74);
+  --tm-text-muted: rgba(226, 230, 242, 0.52);
+  --tm-border-hairline: rgba(255, 255, 255, 0.11);
+  --tm-border-strong: rgba(255, 255, 255, 0.2);
+  --tm-specular-top: rgba(255, 255, 255, 0.24);
+  --tm-specular-side: rgba(255, 255, 255, 0.09);
+  --tm-pill-active-bg: rgba(255, 255, 255, 0.14);
+  --tm-pill-hover-bg: rgba(255, 255, 255, 0.07);
+  --tm-cta-bg: rgba(248, 249, 252, 0.92);
+  --tm-cta-text: #141720;
+}
+
+.liquid-glass-button {
+  background: rgb(var(--tm-surface-elevated-rgb) / calc(var(--tm-glass-elevated-alpha) * 0.9));
+  border: 1px solid var(--tm-border-hairline);
+  box-shadow: inset 0 1px 0 var(--tm-specular-top);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease, border-color 150ms ease;
+}
+
+.liquid-glass-button:hover {
+  border-color: var(--tm-border-strong);
+  background: rgb(var(--tm-surface-elevated-rgb) / 0.95);
+}
+
+.liquid-glass-button:active {
+  transform: scale(0.97);
+}
+
+.liquid-glass-island {
+  background: linear-gradient(
+    162deg,
+    rgb(var(--tm-surface-elevated-rgb) / calc(var(--tm-glass-elevated-alpha) * 1.06)) 0%,
+    rgb(var(--tm-surface-rgb) / calc(var(--tm-glass-elevated-alpha) * 0.94)) 62%,
+    rgb(var(--tm-accent-1) / 0.17) 100%
+  );
+  backdrop-filter: blur(calc(var(--tm-glass-blur) * 1.45)) saturate(205%);
+  -webkit-backdrop-filter: blur(calc(var(--tm-glass-blur) * 1.45)) saturate(205%);
+  border: 1px solid var(--tm-border-strong);
+  box-shadow:
+    inset 0 1.25px 0.5px var(--tm-specular-top),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    inset 1px 0 0 var(--tm-specular-side),
+    0 18px 44px -10px rgba(0, 0, 0, 0.36),
+    0 2px 10px -2px rgb(var(--tm-accent-1) / 0.16);
+}
+
+.dark .liquid-glass-island {
+  background: linear-gradient(
+    165deg,
+    rgba(22, 24, 32, 0.82) 0%,
+    rgba(13, 15, 22, 0.9) 62%,
+    rgb(var(--tm-accent-1) / 0.22) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.19);
+  box-shadow:
+    inset 0 1.25px 0.5px rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgb(var(--tm-accent-1) / 0.22),
+    inset 1px 0 0 rgba(255, 255, 255, 0.08),
+    0 20px 52px -10px rgba(0, 0, 0, 0.72),
+    0 0 28px -8px rgb(var(--tm-accent-1) / 0.32);
+}
+
+.liquid-glass-notch {
+  background: linear-gradient(
+    180deg,
+    rgb(var(--tm-surface-elevated-rgb) / calc(var(--tm-glass-elevated-alpha) * 1.08)) 0%,
+    rgb(var(--tm-surface-rgb) / calc(var(--tm-glass-elevated-alpha) * 0.96)) 70%,
+    rgb(var(--tm-accent-1) / 0.16) 100%
+  );
+  backdrop-filter: blur(calc(var(--tm-glass-blur) * 1.45)) saturate(205%);
+  -webkit-backdrop-filter: blur(calc(var(--tm-glass-blur) * 1.45)) saturate(205%);
+  border: 1px solid var(--tm-border-strong);
+  border-top: 0;
+  box-shadow:
+    inset 0 -1.25px 0 var(--tm-specular-top),
+    inset 1px 0 0 var(--tm-specular-side),
+    inset -1px 0 0 var(--tm-specular-side),
+    0 16px 38px -10px rgba(0, 0, 0, 0.32),
+    0 4px 16px -6px rgb(var(--tm-accent-1) / 0.18);
+}
+
+.dark .liquid-glass-notch {
+  background: linear-gradient(
+    180deg,
+    rgba(10, 12, 18, 0.95) 0%,
+    rgba(16, 18, 26, 0.88) 72%,
+    rgb(var(--tm-accent-1) / 0.2) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-top: 0;
+  box-shadow:
+    inset 0 -1.25px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -2px 12px -4px rgb(var(--tm-accent-1) / 0.24),
+    0 18px 46px -8px rgba(0, 0, 0, 0.78);
+}

@@ -345,6 +345,7 @@ function HomeView({
                 >
                   <Image
                     src={card.coverUrl}
+                    priority
                     alt={(tr("Pochette ")+String(card.title)+tr(""))}
                     fill
                     sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 180px"

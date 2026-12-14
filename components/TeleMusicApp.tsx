@@ -1,14 +1,22 @@
 'use client';
 
 import {tr,useUILanguage} from '@/lib/ui-locale';
+import {isMobileShell} from '@/lib/platform';
+import MobileNav from './MobileNav';
+import './mobile-shell.css';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import {transitionPlayer} from '@/lib/player-motion';
 import DesktopTitlebar from './DesktopTitlebar';
+import {useMobileSwipes} from '@/hooks/use-mobile-swipes';
+import {useDesktopIsland} from '@/hooks/use-desktop-island';
+import {useUpdateCheck,UpdateNotice} from './UpdatePanel';
 import LivingGlass from './LivingGlass';
 import {sanitizeAppearance,fixedThemePalette} from '@/lib/appearance';
 import './appearance.css';
 import './fluid-experience.css';
+import './desktop-motion.css';
+import {alignDesktopNav,changeDesktopPage} from '@/lib/desktop-motion';
 import './player-stage-v100.css';
 import './motion-mini-v130.css';
 import MiniPlayer from './MiniPlayer';
@@ -20,6 +28,8 @@ import {useLibraryLyrics,lyricsLabels} from '@/hooks/use-library-lyrics';
 import {useAcousticEnrichment} from '@/hooks/use-acoustic-enrichment';
 import CommandSearch from './CommandSearch';
 import CollectionViews from './CollectionViews';
+import RecordDetail from './RecordDetail';
+import {useCollectionJourney} from '@/hooks/use-collection-journey';
 import CollectionStudio from './CollectionStudio';
 import HomeView from './HomeView';
 import ImmersivePlayer from './ImmersivePlayer';
@@ -105,11 +115,26 @@ export default function TeleMusicApp() {
   useEffect(()=>{if(jobsHydrated)try{localStorage.setItem("telemusic.youtube.jobs", JSON.stringify(importJobs.filter(j=>(j.source==="youtube_preview"||j.source==="youtube_audio")&&!j.isDemo&&(j.status==="completed"||j.status==="error"))));}catch{}},[importJobs,jobsHydrated]);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
 
-  // Playback state — starts loaded on Solstice (Varen) matching Planche 03
-  const [currentTrackId, setCurrentTrackId] = useState<string>('demo-solstice');
+  // Keep the desktop demo and its saved splash palette in step across launches.
+  const [initialDemo]=useState(()=>{
+    if(typeof window!=='undefined'&&nativeBridge()){
+      try{
+        const id=localStorage.getItem('tm.desktop.demo');
+        return DEMO_TRACKS.find(track=>track.id===id)??DEMO_TRACKS[0];
+      }catch{ /* A read-only profile can still use the demo. */ }
+    }
+    return DEMO_TRACKS[0];
+  });
+  const [currentTrackId, setCurrentTrackId] = useState<string>(initialDemo.id);
+  useEffect(()=>{
+    if(typeof window==='undefined'||!libraryHydrated||localTracks.length||!nativeBridge())return;
+    if(DEMO_TRACKS.some(t=>t.id===currentTrackId)){
+      try{localStorage.setItem('tm.desktop.demo',currentTrackId);}catch{}
+    }
+  },[libraryHydrated,localTracks.length,currentTrackId]);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTimeSec, setCurrentTimeSec] = useState(84); // 1:24 initial showcase matching Solstice dock
-  const [durationSec, setDurationSec] = useState(236);
+  const [currentTimeSec, setCurrentTimeSec] = useState(initialDemo===DEMO_TRACKS[0]?84:0);
+  const [durationSec, setDurationSec] = useState(initialDemo.durationSec);
   const [volume, setVolume] = useState(DEFAULT_SETTINGS.defaultVolume);
   const [muted, setMuted] = useState(false);
   const [shuffle, setShuffle] = useState(false);
@@ -120,7 +145,8 @@ export default function TeleMusicApp() {
 
   const [connected,setConnected]=useState(true);
   useEffect(()=>{const update=()=>setConnected(navigator.onLine);update();window.addEventListener('online',update);window.addEventListener('offline',update);return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};},[]);
-  const networkAllowed=libraryHydrated&&connected&&!settings.offlineMode;
+  const networkAllowed=libraryHydrated&&connected&&!settings.offlineMode&&!isMobileShell();
+  useUpdateCheck(libraryHydrated&&connected&&!settings.offlineMode);
   const {documents:onlineLyricsMap,states:libraryLyricsStates,retry:retryLibraryLyrics,retryMissing:retryMissingLyrics}=useLibraryLyrics(localTracks,currentTrackId,networkAllowed?settings.preferredLyricsProvider:"local");
   const onMetadataUpdate=useCallback((id:string,patch:Partial<Track>)=>{setLocalTracks(prev=>prev.map(t=>t.id===id?{...t,...patch}:t));},[]);
   const {searching:metadataSearching,retry:retryMetadata}=useMusicIntelligence(localTracks,currentTrackId,onMetadataUpdate,networkAllowed);
@@ -336,9 +362,19 @@ export default function TeleMusicApp() {
     if(!libraryHydrated||startupSent.current)return;
     const host=(window as unknown as {chrome?:{webview?:{postMessage:(m:string)=>void}};__TELEMUSIC_DESKTOP__?:boolean});
     if(!host.__TELEMUSIC_DESKTOP__||!host.chrome?.webview)return;
-    startupSent.current=true;
-    host.chrome.webview.postMessage('window:ready');
-  },[libraryHydrated]);
+    const bridge=host.chrome.webview;
+    const ready=()=>{
+      if(startupSent.current)return;
+      startupSent.current=true;
+      bridge.postMessage('window:ready');
+    };
+    // Wait for the selected local track, but don't block startup on missing audio.
+    if(localTracks.length&&currentTrackId.startsWith('demo-')){
+      const timer=window.setTimeout(ready,450);
+      return ()=>clearTimeout(timer);
+    }
+    ready();
+  },[libraryHydrated,localTracks.length,currentTrackId]);
 
   // Hydrate custom lyrics for current track from IndexedDB when switching tracks
   useEffect(() => {
@@ -442,15 +478,14 @@ export default function TeleMusicApp() {
     });
 
     engineRef.current = engine;
-    const initialTrack = DEMO_TRACKS[0];
-    engine.loadTrack(initialTrack, null, 84);
+    engine.loadTrack(initialDemo, null, initialDemo===DEMO_TRACKS[0]?84:0);
     engine.setVolume(DEFAULT_SETTINGS.defaultVolume, false);
 
     return () => {
       engine.destroy();
       engineRef.current = null;
     };
-  }, [showToast]);
+  }, [showToast,initialDemo]);
 
   const loadAndPlayTrack = useCallback(
     async (trackId: string, nextQueue?: string[], autoPlay = true, startAt=0, openLyrics=false, selectedSource?:HTMLElement|null) => {
@@ -932,6 +967,19 @@ export default function TeleMusicApp() {
     transitionPlayer(()=>{if(next){setImmersiveRetained(true);setLyricsEntry({id:currentTrack.id,token:++lyricsToken.current});}setImmersiveOpen(next);},settings.ecoMode||appearance.motion==="off",source);
   },[immersiveOpen,currentTrack,settings.ecoMode,appearance.motion]);
 
+  useMobileSwipes(changeImmersive,handleNext,handlePrev);
+
+  const {stack:records,current:record,open:openRecord,back:backRecord,reset:resetRecords}=useCollectionJourney();
+  const explore=typeof window!=='undefined'&&nativeBridge()?openRecord:undefined;
+  const navigate=useCallback((sec:NavSection)=>{
+    const next=sec==='downloads'?'import':sec;
+    changeDesktopPage(()=>{
+      setImmersiveOpen(false);
+      resetRecords();
+      setActiveSection(next);
+    },immersiveOpen||activeSection===next||mobileMenuOpen);
+  },[activeSection,immersiveOpen,mobileMenuOpen,resetRecords]);
+
   // Global keyboard shortcuts (Space, Ctrl+K, Ctrl+F, ArrowLeft/Right, M, L, Escape)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -950,8 +998,7 @@ export default function TeleMusicApp() {
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
         e.preventDefault();
-        setImmersiveOpen(false);
-        setActiveSection('library');
+        changeDesktopPage(()=>{setImmersiveOpen(false);resetRecords();setActiveSection('library');},true);
         window.setTimeout(() => librarySearchRef.current?.focus(), 60);
         return;
       }
@@ -959,6 +1006,7 @@ export default function TeleMusicApp() {
       if (e.key === 'Escape') {
         if (searchOpen) setSearchOpen(false);
         else if (immersiveOpen) changeImmersive(false);
+        else if (record&&!soundOpen&&!document.querySelector('dialog[open]'))backRecord();
         return;
       }
 
@@ -985,7 +1033,7 @@ export default function TeleMusicApp() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
-    searchOpen,
+    searchOpen,record,backRecord,resetRecords,soundOpen,
     immersiveOpen,
     changeImmersive,
     handleTogglePlay,
@@ -999,7 +1047,10 @@ export default function TeleMusicApp() {
     publish();const timer=window.setInterval(publish,15000);return()=>clearInterval(timer);
   },[settings.discordPresence,settings.offlineMode,currentTrack?.id,currentTrack?.title,currentTrack?.artist,isPlaying,durationSec,seekRevision,readAudioTime]);
   const mini=useNativeMedia(currentTrack,isPlaying,durationSec,currentTimeSec,{play:()=>{if(!isPlaying)void handleTogglePlay();},pause:()=>{if(isPlaying)void handleTogglePlay();},toggle:()=>void handleTogglePlay(),prev:handlePrev,next:handleNext,seek:handleSeek,read:readAudioTime});
+  useDesktopIsland(currentTrack,isPlaying,currentTimeSec,durationSec,readSpectrum);
   const windowVisible=useWindowVisible();
+  const [effectsReady,setEffectsReady]=useState(()=>typeof document!=="undefined"&&document.documentElement.dataset.tmLaunching!=="true");
+  useEffect(()=>{let t:number;const resume=()=>{clearTimeout(t);t=window.setTimeout(()=>setEffectsReady(true),1200);};if(document.documentElement.dataset.tmLaunching!=="true")resume();window.addEventListener("tm-launch-complete",resume);return()=>{clearTimeout(t);window.removeEventListener("tm-launch-complete",resume)}},[]);
   const sourceForTrack=useCallback((id:string)=>{const row=[...document.querySelectorAll<HTMLElement>("[data-tm-track-id]")].find(el=>el.dataset.tmTrackId===id&&el.getBoundingClientRect().width>0);const img=row?.querySelector("img");return img?.parentElement??null;},[]);
   const playFromView=useCallback((id:string,q?:string[],source?:HTMLElement|null)=>void loadAndPlayTrack(id,q,true,0,true,source===undefined?sourceForTrack(id):source),[loadAndPlayTrack,sourceForTrack]);
   const toggleFromView=useCallback(()=>{if(!isPlaying&&currentTrack){transitionPlayer(()=>{setLyricsEntry({id:currentTrack.id,token:++lyricsToken.current});setImmersiveRetained(true);setImmersiveOpen(true);},settings.ecoMode||appearance.motion==="off",sourceForTrack(currentTrack.id));}void handleTogglePlay();},[isPlaying,currentTrack,handleTogglePlay,sourceForTrack,settings.ecoMode,appearance.motion]);
@@ -1011,9 +1062,11 @@ export default function TeleMusicApp() {
   useEffect(()=>{if(!libraryHydrated)return;const timer=window.setTimeout(()=>{setImmersiveRetained(true);void import("./AmllStage");void import("./AmllBackdrop");void import("./FunkReactor");},1200);return()=>clearTimeout(timer);},[libraryHydrated]);
   const openImmersive=useCallback((source?:HTMLElement|null)=>changeImmersive(true,source),[changeImmersive]);
   const mainScrollRef=useRef<HTMLElement>(null);
+  useLayoutEffect(alignDesktopNav,[activeSection,mini]);
   const savedScroll=useRef<Partial<Record<NavSection,number>>>({});
-  useLayoutEffect(()=>{if(!immersiveOpen&&!mini&&mainScrollRef.current)mainScrollRef.current.scrollTop=savedScroll.current[activeSection]??0;},[activeSection,immersiveOpen,mini]);
-  const navigate=useCallback((sec:NavSection)=>{setImmersiveOpen(false);setActiveSection(sec==="downloads"?"import":sec);},[]);
+  const detailScroll=useRef(0);
+  useLayoutEffect(()=>{if(!immersiveOpen&&!mini&&mainScrollRef.current)mainScrollRef.current.scrollTop=record?detailScroll.current:(savedScroll.current[activeSection]??0);},[activeSection,immersiveOpen,mini]);
+
   const visibleImportJobs = useMemo(()=>localTracks.length?importJobs.filter(j=>!j.isDemo):importJobs,[localTracks.length,importJobs]);
   const activeDownloadCount = visibleImportJobs.filter(
     (j) => j.status !== 'completed'
@@ -1030,8 +1083,8 @@ export default function TeleMusicApp() {
         }`}
       />
 
-      <LivingGlass enabled={windowVisible&&!settings.ecoMode&&appearance.motion==="full"&&appearance.theme!=="oled"&&!immersiveOpen&&!mini} playing={isPlaying} readSpectrum={readSpectrum}/><div className="tm-window-frame relative z-10 flex flex-1 min-h-0 flex-col overflow-hidden">
-      <DesktopTitlebar playing={isPlaying} animateLogo={windowVisible&&!settings.ecoMode&&appearance.motion!=="off"} readSpectrum={readSpectrum}/>
+      <LivingGlass enabled={effectsReady&&windowVisible&&!settings.ecoMode&&appearance.motion==="full"&&appearance.theme!=="oled"&&!immersiveOpen&&!mini} playing={isPlaying} readSpectrum={readSpectrum}/><div className="tm-window-frame relative z-10 flex flex-1 min-h-0 flex-col overflow-hidden">
+      <DesktopTitlebar playing={isPlaying} animateLogo={effectsReady&&windowVisible&&!settings.ecoMode&&appearance.motion!=="off"} readSpectrum={readSpectrum}/>
 
       {mini?<MiniPlayer readSpectrum={readSpectrum} animateLogo={windowVisible&&!settings.ecoMode&&appearance.motion!=="off"} track={currentTrack} playing={isPlaying} position={currentTimeSec} duration={durationSec} muted={muted} onToggle={handleTogglePlay} onPrev={handlePrev} onNext={handleNext} onSeek={handleSeek} onMute={handleToggleMute} volume={volume} onVolume={handleVolumeChange} onFavorite={handleToggleFavorite} onSound={()=>setSoundOpen(true)}/>:<>
       {/* Hidden global audio file importer */}
@@ -1065,9 +1118,13 @@ export default function TeleMusicApp() {
 
           {/* Main content and playback share a single continuous column */}
           <div className="tm-main-column flex-1 min-w-0 min-h-0 flex flex-col relative">
-          <main key={activeSection} ref={mainScrollRef} onScroll={e=>{if(!immersiveOpen)savedScroll.current[activeSection]=e.currentTarget.scrollTop;}} className="flex-1 min-w-0 min-h-0 glass-scroll relative overflow-y-auto px-4 sm:px-7 pt-4 sm:pt-5">
+          <UpdateNotice offline={Boolean(settings.offlineMode)} onOpen={()=>navigate("settings")}/>
+          <main key={activeSection} ref={mainScrollRef} onScroll={e=>{if(!immersiveOpen){if(record)detailScroll.current=e.currentTarget.scrollTop;else savedScroll.current[activeSection]=e.currentTarget.scrollTop;}}} className="flex-1 min-w-0 min-h-0 glass-scroll relative overflow-y-auto px-4 sm:px-7 pt-4 sm:pt-5">
               
-                <div key={activeSection} data-section={activeSection} className="tm-page-enter">
+                <div key={activeSection} data-section={activeSection} data-record-open={!!record} className="tm-page-enter">
+                  {records.map((entry,index)=><RecordDetail key={index+entry.id} kind={entry.kind} id={entry.id}
+                    hidden={index!==records.length-1} tracks={allTracks} onExplore={openRecord} back={backRecord}
+                    onPlay={playFromView} current={currentTrackId} playing={isPlaying} online={networkAllowed} favorite={handleToggleFavorite}/>)}
                   {activeSection === 'home' && (
                     <HomeView
                       smartMixes={smartMixes}
@@ -1088,7 +1145,7 @@ export default function TeleMusicApp() {
 
                   {(activeSection === 'library' ||
                     activeSection === 'import') && (
-                    <LibraryView
+                    <LibraryView onExplore={activeSection==='library'?explore:undefined}
                       tracks={allTracks}
                       lyricsStates={libraryLyricsStates}
                       metadataSearching={metadataSearching}
@@ -1126,7 +1183,7 @@ export default function TeleMusicApp() {
                   {activeSection !== 'home' &&
                     activeSection !== 'library' &&
                     activeSection !== 'import' && (
-                      (activeSection==="playlists"||activeSection==="albums"||activeSection==="artists")?<CollectionStudio online={networkAllowed} section={activeSection} tracks={allTracks} playlists={allPlaylists} currentTrackId={currentTrackId} onPlayTrack={playFromView} onCreatePlaylist={handleCreatePlaylist} onEditPlaylist={handleEditPlaylist} onDeletePlaylist={handleDeletePlaylist} onOpenMobileMenu={openMobile}/>:<CollectionViews
+                      (activeSection==="playlists"||activeSection==="albums"||activeSection==="artists")?<CollectionStudio onExplore={explore} online={networkAllowed} section={activeSection} tracks={allTracks} playlists={allPlaylists} currentTrackId={currentTrackId} onPlayTrack={playFromView} onCreatePlaylist={handleCreatePlaylist} onEditPlaylist={handleEditPlaylist} onDeletePlaylist={handleDeletePlaylist} onOpenMobileMenu={openMobile}/>:<CollectionViews
                         listeningHistory={listeningHistory}
                         section={activeSection}
                         tracks={allTracks}
@@ -1177,6 +1234,7 @@ export default function TeleMusicApp() {
         onToggleImmersive={() => changeImmersive(!immersiveOpen)}
         onPlayFromQueue={(id) => loadAndPlayTrack(id, undefined, true,0,true)}
       />
+      {isMobileShell()&&<MobileNav active={activeSection} onNavigate={navigate}/>}
           </div>
         </div>
         {(immersiveOpen||immersiveRetained)&&currentTrack&&<div className="tm-player-layer" data-open={immersiveOpen?"true":"false"} inert={!immersiveOpen} aria-hidden={!immersiveOpen}>

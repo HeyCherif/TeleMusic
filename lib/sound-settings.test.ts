@@ -8,7 +8,7 @@ test('sound settings default to dry and clamp unsafe or invalid values',()=>{
  assert.equal(sanitizeSound({preset:'__proto__' as never}).preset,'flat');
 });
 test('presets are copied, manual settings persist and headroom is reserved',()=>{
- const s=presetSound(DEFAULT_SOUND,'phonk');assert.equal(s.enabled,true);assert.equal(s.preset,'phonk');assert.deepEqual(s.gains,[...EQ_PRESETS.phonk]);
+ const s=presetSound(DEFAULT_SOUND,'phonk');assert.equal(s.enabled,true);assert.equal(s.preset,'phonk');assert.deepEqual([...s.gains],[...EQ_PRESETS.phonk]);
  s.gains[0]=12;assert.notEqual(s.gains[0],EQ_PRESETS.phonk[0]);
  assert.ok(headroomDb({...s,bassBoost:6})<-12);
  assert.equal(headroomDb(DEFAULT_SOUND),0);assert.equal(dbGain(0),1);

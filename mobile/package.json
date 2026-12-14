@@ -1,0 +1,19 @@
+{
+  "name": "telemusic-mobile",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "sync": "npm run build && cap sync",
+    "android": "cap open android",
+    "ios": "cap open ios",
+    "build": "node build-web.cjs"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.3.8",
+    "@capacitor/android": "8.3.8",
+    "@capacitor/ios": "8.3.8"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.3.8"
+  }
+}

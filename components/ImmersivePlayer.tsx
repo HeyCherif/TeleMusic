@@ -1,6 +1,7 @@
 'use client';
 
 import {tr,useUILanguage} from '@/lib/ui-locale';
+import {isMobileShell} from '@/lib/platform';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
@@ -22,6 +23,7 @@ import {useWindowVisible} from '@/hooks/use-window-visible';
 import {detectVisualizerProfile} from '@/lib/visualizer-profile';
 import {profileSignature} from '@/lib/services/profile-catalog';
 const FunkReactor=dynamic(()=>import('./FunkReactor'),{ssr:false});
+const FunkVisualizer=dynamic(()=>import('./FunkVisualizer').then(m=>m.FunkVisualizer),{ssr:false});
 import {useRomaji} from '@/hooks/use-romaji';
 import AnimeCinema from './AnimeCinema';
 import {useSceneHandoff} from '@/hooks/use-scene-handoff';
@@ -81,6 +83,7 @@ export default function ImmersivePlayer({
   const visible=windowVisible&&(active||effectsReady);
   const profile=useMemo(()=>detectVisualizerProfile(track,visualizerPlaylists),[track.title,track.artist,track.album,track.genre,track.embeddedGenre,track.fileName,track.originalTags,track.visualizerProfile,track.catalogProfile,track.catalogProfileKey,track.animeIdentity,track.youtubeSourceTitle,track.durationSec,visualizerPlaylists]);
   const [viewOverride,setViewOverride]=useState<{id:string;reactor:boolean;token:number}|null>(null);
+  const [funk808,setFunk808]=useState(true);
   const reactor=profile!=='standard'&&profile!=='anime'&&(viewOverride?.id===track.id&&viewOverride.token===lyricsEntryToken?viewOverride.reactor:true);
   const toggleReactor=()=>setViewOverride({id:track.id,reactor:!reactor,token:lyricsEntryToken});
   const animeScene=profile==="anime";
@@ -155,7 +158,7 @@ export default function ImmersivePlayer({
     >
       <div aria-hidden="true" className="tm-immersive-art" style={{backgroundImage:"url("+JSON.stringify(track.coverUrl)+")"}} />
       {animeScene&&active&&track.source==="local"&&!track.isDemo&&<AnimeCinema key={track.id+":"+Boolean(track.animeVideoAvailable)} trackId={track.id} track={track} online={networkAllowed} active={active&&visible&&effectsReady&&!ecoMode&&!reduceVisuals&&!reducedMotion} enabled={cinemaEnabled} onToggle={()=>setCinemaEnabled(v=>!v)} playing={isPlaying} readTime={readAudioTime} durationSec={durationSec}/>}
-      {reactor&&visible&&effectsReady&&<FunkReactor key={"reactor-"+track.id} profile={profile} playing={isPlaying} staticMode={ecoMode||reduceVisuals||Boolean(reducedMotion)} readSpectrum={readSpectrum}/>}
+      {reactor&&!funk808&&visible&&effectsReady&&<FunkReactor key={"reactor-"+track.id} profile={profile} playing={isPlaying} staticMode={ecoMode||reduceVisuals||Boolean(reducedMotion)} readSpectrum={readSpectrum}/>}
       {visible&&effectsReady&&!reactor&&!animeScene&&fluid&&!ecoMode&&!reduceVisuals&&!reducedMotion&&<div className="tm-fluid-backdrop" aria-hidden="true"><AmllBackdrop album={track.coverUrl} playing={isPlaying}/></div>}
       <input
         ref={lrcInputRef}
@@ -227,7 +230,7 @@ export default function ImmersivePlayer({
             <MoreHorizontal className="w-[18px] h-[18px]" />
           </button>
 
-          <button
+          {!isMobileShell()&&<button
             type="button"
             onClick={toggleFullscreen}
             aria-label={isFullscreen ? tr('Quitter le plein écran') : tr('Plein écran')}
@@ -238,13 +241,14 @@ export default function ImmersivePlayer({
             ) : (
               <Maximize2 className="w-4 h-4" />
             )}
-          </button>
+          </button>}
 
           {optionsOpen && (
             <div className="absolute right-0 top-12 z-30 w-64 rounded-2xl glass-g3 p-1.5 text-[13px] shadow-2xl">
               {animeScene&&lyrics?.recordingDurationSec&&<button type="button" onClick={()=>{onToggleAnimeOutro();setOptionsOpen(false);}} className="w-full text-left px-3 py-2 rounded-xl hover:bg-white/10">{track.animeOutroSkip===false?tr("Ignorer la fin ajout?e"):tr("Lire le fichier complet")}</button>}
               {animeScene&&<button type="button" onClick={()=>{window.dispatchEvent(new CustomEvent("tm-anime-video-options",{detail:track.id}));setOptionsOpen(false);}} className="w-full text-left px-3 py-2 rounded-xl hover:bg-white/10">{tr("Vidéo du générique")}</button>}
               {profile!=='standard'&&!animeScene&&<button type="button" onClick={()=>{toggleReactor();setOptionsOpen(false);}} className="w-full text-left px-3 py-2 rounded-xl hover:bg-white/10">{reactor?tr("Paroles seules"):tr("Activer le visualiseur")}</button>}
+              {reactor&&!animeScene&&<button type="button" onClick={()=>{setFunk808(v=>!v);setOptionsOpen(false);}} className="w-full text-left px-3 py-2 rounded-xl hover:bg-white/10">{funk808?tr("Style Liquid Bass"):tr("Style Funk 808 Or")}</button>}
               <button type="button" onClick={()=>{setOptionsOpen(false);onOpenSound();}} className="w-full text-left px-3 py-2 rounded-xl hover:bg-white/10">{tr("Réglages audio")}</button>
               <div className="px-3 pt-2 text-xs text-white/50">{tr("Type de morceau")}</div>
               {([['undefined','Automatique'],['standard','Lecteur normal'],['phonk','Phonk'],['brazilian-funk','Funk brésilien'],['anime','Opening d’anime']] as const).map(([value,label])=><button key={value} type="button" onClick={()=>{onClassifyTrack(track.id,value==='undefined'?undefined:value);setViewOverride(null);setOptionsOpen(false);}} className="w-full text-left px-3 py-1.5 rounded-lg hover:bg-white/10">{tr(label)}{(track.visualizerProfile??'undefined')===value?' ✓':''}</button>)}
@@ -284,12 +288,28 @@ export default function ImmersivePlayer({
 
       {/* Centered Two-Column Immersive Stage */}
       <div className={"tm-immersive-stage relative z-0 flex-1 min-h-0"+(reactor?" tm-funk-stage":"")}>
-        {/* Left Column: Large Album Cover + Metadata */}
+        {reactor&&funk808&&visible&&effectsReady ? (
+          <div className="w-full h-full flex items-center justify-center p-2 sm:p-4">
+            <FunkVisualizer
+              embedded
+              track={track}
+              isPlaying={isPlaying}
+              currentTimeSec={currentTimeSec}
+              readAudioTime={readAudioTime}
+              readSpectrum={readSpectrum}
+              reduceMotion={Boolean(reducedMotion)||reduceVisuals||ecoMode}
+              onTogglePlay={onTogglePlay}
+              onPrev={onPrev}
+              onNext={onNext}
+            />
+          </div>
+        ) : (
+        /* Left Column: Large Album Cover + Metadata */
         <div className="tm-immersive-left flex flex-col items-start min-w-0">
           <div key={reactor?"funk-stage-"+track.id:"cover-stage-"+track.id} className={reactor?"tm-funk-artwork-stage":animeScene?"tm-anime-optics":"contents"}>
           
           <div key={"artwork-"+track.id} data-tm-shared-cover data-anime-poster={track.artworkSource==="Jikan / MyAnimeList"}
-            className="tm-immersive-cover relative aspect-square rounded-[24px] overflow-hidden border border-white/[0.18] bg-[#1B2027]"
+            className="tm-immersive-cover tm-track-art-enter relative aspect-square rounded-[24px] overflow-hidden border border-white/[0.18] bg-[#1B2027]"
             style={{
               boxShadow:
                 '0 34px 76px -18px rgba(0, 0, 0, 0.72), 0 0 64px -18px rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.38)',
@@ -311,6 +331,7 @@ export default function ImmersivePlayer({
           </div>
 
         </div>
+        )}
 
         {/* Right Column: Apple Music-Style Synced Lyrics + Translation Bar */}
         <div className={"tm-lyrics-column flex flex-col min-h-0 h-full"+(!showLyrics?" hidden":"")}>
@@ -380,7 +401,7 @@ export default function ImmersivePlayer({
       </div>
       <footer className="tm-player-footer">
           <div className="tm-funk-meta w-full mt-4 flex items-center justify-between gap-3">
-            <div className="min-w-0">
+            <div key={"meta-"+track.id} className="min-w-0 tm-track-meta-enter">
               <h1 className="tm-immersive-title font-semibold text-[#F4F5F7] break-words" title={track.title}>
                 {track.title}
               </h1>

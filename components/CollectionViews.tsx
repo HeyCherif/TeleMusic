@@ -1,6 +1,7 @@
 'use client';
 import {tr,useUILanguage} from '@/lib/ui-locale';
-import DiscordPanel from './DiscordPanel';
+import SettingsStudio from './SettingsStudio';
+import UpdatePanel from './UpdatePanel';
 import ImportHistory from './ImportHistory';
 import {pageWindow} from '@/lib/pagination';
 import SoundSettingsPanel from './SoundSettingsPanel';
@@ -790,135 +791,6 @@ function CollectionViews({
     );
   }
 
-  // Settings View
-  return (
-    <div className="pb-32">
-      <SectionHeader
-        title={tr("Paramètres")}
-        subtitle={tr("Personnalisez votre expérience musicale")}
-        onOpenMobileMenu={onOpenMobileMenu}
-      />
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <DiscordPanel settings={settings} onChange={onUpdateSettings}/>
-          <AppearancePanel value={settings.appearance} onChange={appearance=>onUpdateSettings({appearance})}/>
-          <SoundSettingsPanel value={settings.sound} onChange={sound=>onUpdateSettings({sound})}/>
-          {/* Offline preferences */}
-        <div className="glass-g1 rounded-2xl p-5 flex flex-col gap-4 lg:col-span-2">
-          <div className="flex items-center justify-between gap-4">
-            <div><h2 className="text-[15.5px] font-semibold text-white">{tr("Mode hors connexion")}</h2><p className="text-[12.5px] text-white/65 mt-1">{tr("Musiques, pochettes et paroles déjà enregistrées restent disponibles. Les recherches automatiques en ligne sont suspendues.")}</p></div>
-            <input type="checkbox" aria-label={tr("Mode hors connexion")} checked={Boolean(settings.offlineMode)} onChange={e=>onUpdateSettings({offlineMode:e.target.checked})} className="w-5 h-5 shrink-0 accent-[rgb(var(--accent-r),var(--accent-g),var(--accent-b))]"/>
-          </div>
-          <p className="text-[12px] text-white/55">{tr("Les paroles et leurs timings sont conservés automatiquement, sans téléchargement supplémentaire à chaque écoute.")}</p>
-        </div>
-                {/* Liquid Glass & Playback Preferences */}
-        <div className="glass-g1 rounded-2xl p-5 flex flex-col gap-5">
-          <h2 className="text-[15.5px] font-semibold text-[#F4F5F7] flex items-center gap-2">
-            <Disc3 className="w-4 h-4 text-[#B9C0CA]" />
-            <span>{tr("Apparence et lecture")}</span>
-          </h2>
-
-          <label className="flex items-center justify-between gap-4 cursor-pointer">
-            <div>
-              <p className="text-[14px] font-medium text-[#F4F5F7]">{tr("Mode économie de ressources ")}</p>
-              <p className="text-[12px] text-[#8E98A6]">{tr("Réduit les effets visuels pour préserver les performances. ")}</p>
-            </div>
-            <input
-              type="checkbox"
-              checked={settings.ecoMode}
-              onChange={(e) => onUpdateSettings({ ecoMode: e.target.checked })}
-              className="w-5 h-5 accent-[rgb(var(--accent-r),var(--accent-g),var(--accent-b))] cursor-pointer"
-            />
-          </label>
-
-          <label className="flex items-center justify-between gap-4 cursor-pointer">
-            <div>
-              <p className="text-[14px] font-medium text-[#F4F5F7]">{tr("Afficher la traduction des paroles ")}</p>
-              <p className="text-[12px] text-[#8E98A6]">{tr("Affiche la traduction lorsqu’elle est disponible. ")}</p>
-            </div>
-            <input
-              type="checkbox"
-              checked={settings.showTranslation}
-              onChange={(e) =>
-                onUpdateSettings({ showTranslation: e.target.checked })
-              }
-              className="w-5 h-5 accent-[rgb(var(--accent-r),var(--accent-g),var(--accent-b))] cursor-pointer"
-            />
-          </label>
-
-          <div>
-            <p className="text-[14px] font-medium text-[#F4F5F7] mb-2">{tr("Source de paroles prioritaire ")}</p>
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  ['local', 'Paroles locales uniquement'],
-                  ['lrclib', 'Recherche automatique'],
-                  ['amll', 'Paroles détaillées'],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() =>
-                    onUpdateSettings({ preferredLyricsProvider: id })
-                  }
-                  className={`px-3 py-1.5 rounded-xl text-[12.5px] transition-colors cursor-pointer ${
-                    settings.preferredLyricsProvider === id
-                      ? 'glass-nav-active text-white font-medium'
-                      : 'bg-white/[0.04] text-[#B9C0CA] hover:bg-white/[0.08]'
-                  }`}
-                >
-                  {tr(label)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between gap-3">
-            <div>
-              <p className="text-[13.5px] font-medium text-[#F4F5F7]">{tr("Sauvegarder mes données ")}</p>
-              <p className="text-[12px] text-[#8E98A6]">{tr("Exporte vos playlists, favoris et réglages hors ligne. ")}</p>
-            </div>
-            <button
-              type="button"
-              onClick={onExportBackup}
-              className="glass-button h-9 px-3.5 rounded-xl text-[12.5px] font-medium text-white shrink-0 cursor-pointer"
-            >{tr("Exporter ")}</button>
-          </div>
-        </div>
-
-        {/* Architecture Extensibility & Keyboard Shortcuts */}
-        <div className="flex flex-col gap-5">
-          <div className="glass-g1 rounded-2xl p-5">
-            <h2 className="text-[15.5px] font-semibold text-[#F4F5F7] mb-3 flex items-center gap-2">
-              <Keyboard className="w-4 h-4 text-[#B9C0CA]" />
-              <span>{tr("Raccourcis clavier")}</span>
-            </h2>
-            <div className="grid grid-cols-2 gap-2 text-[12.5px] text-[#B9C0CA]">
-              {[
-                ['Espace', 'Lecture / Pause'],
-                ['Ctrl + K', 'Recherche globale'],
-                ['Ctrl + F', 'Filtrer la bibliothèque'],
-                ['L', 'Ouvrir les paroles'],
-                ['← / →', 'Reculer / Avancer 5s'],
-                ['M', 'Couper / Activer le son'],
-              ].map(([key, label]) => (
-                <div
-                  key={key}
-                  className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.03]"
-                >
-                  <span>{tr(label)}</span>
-                  <kbd className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white/[0.08] text-white">
-                    {key}
-                  </kbd>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  return <SettingsStudio settings={settings} onChange={onUpdateSettings} onExport={onExportBackup} onMenu={onOpenMobileMenu}/>;
 }
-
 export default React.memo(CollectionViews);

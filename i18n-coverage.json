@@ -1,0 +1,25 @@
+{
+  "counts": {
+    "AnimeCinema.tsx": 22,
+    "AppearancePanel.tsx": 15,
+    "ArtistPortraitView.tsx": 1,
+    "CollectionStudio.tsx": 56,
+    "CollectionViews.tsx": 64,
+    "CommandSearch.tsx": 9,
+    "DesktopTitlebar.tsx": 18,
+    "HomeView.tsx": 27,
+    "ImmersivePlayer.tsx": 50,
+    "ImportHistory.tsx": 23,
+    "LibraryStudio.tsx": 25,
+    "LibraryView.tsx": 76,
+    "MiniPlayer.tsx": 15,
+    "QuickSoundDialog.tsx": 3,
+    "RecognitionDialog.tsx": 28,
+    "Sidebar.tsx": 5,
+    "SmartMixes.tsx": 14,
+    "SoundGlassDock.tsx": 24,
+    "SoundSettingsPanel.tsx": 23,
+    "TeleMusicApp.tsx": 9
+  },
+  "missing": {}
+}
