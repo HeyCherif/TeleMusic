@@ -1,4 +1,7 @@
 'use client';
+import {quantity,personalTracks} from '@/lib/editorial';
+import {SectionTitle,EmptyState} from './Editorial';
+
 import {tr,useUILanguage} from '@/lib/ui-locale';
 import SettingsStudio from './SettingsStudio';
 import UpdatePanel from './UpdatePanel';
@@ -81,9 +84,7 @@ function SectionHeader({
           <Menu className="w-[18px] h-[18px]" />
         </button>
         <div>
-          <h1 className="text-[28px] font-semibold tracking-[-0.025em] text-[#F4F5F7]">
-            {title}
-          </h1>
+          <SectionTitle>{title}</SectionTitle>
           <p className="text-[13px] text-[#8E98A6] mt-1">{tr(subtitle)}</p>
         </div>
       </div>
@@ -406,7 +407,7 @@ function CollectionViews({
                 className="glass-button h-9 px-4 rounded-xl text-[13px] font-medium text-white inline-flex items-center gap-2 cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
-                <span>{tr("Écouter l&apos;album")}</span>
+                <span>{tr("Écouter l’album")}</span>
               </button>
             </div>
             <div className="flex flex-col divide-y divide-white/[0.06]">
@@ -545,7 +546,7 @@ function CollectionViews({
       <div className="pb-32">
         <SectionHeader
           title={tr("Titres")}
-          subtitle={(tr("")+String(tracks.length)+tr(" titres · ")+String(favorites.length)+tr(" favoris"))}
+          subtitle={quantity(tracks.length,'tracks')+' · '+quantity(favorites.length,'favorites')}
           onOpenMobileMenu={onOpenMobileMenu}
           right={
             <button
@@ -558,7 +559,7 @@ function CollectionViews({
                   );
                 }
               }}
-              className="glass-button h-10 px-4 rounded-xl text-[13px] font-medium text-white inline-flex items-center gap-2 self-start cursor-pointer"
+              className="tm-play-primary glass-button h-10 px-4 rounded-xl text-[13px] font-medium text-white inline-flex items-center gap-2 self-start cursor-pointer"
             >
               <Play className="w-4 h-4 fill-current" />
               <span>Tout écouter</span>
@@ -572,7 +573,8 @@ function CollectionViews({
             return (
               <div
                 key={track.id}
-                className={`flex items-center justify-between gap-3 px-4 py-3 transition-colors ${
+                aria-current={active || undefined}
+                className={`tm-song flex items-center justify-between gap-3 px-4 py-3 transition-colors ${
                   active ? 'bg-white/[0.08]' : 'hover:bg-white/[0.04]'
                 }`}
               >
@@ -600,7 +602,7 @@ function CollectionViews({
                   </div>
                   <div className="min-w-0">
                     <p
-                      className={`text-[14px] font-medium truncate ${
+                      className={`tm-song-title text-[14px] font-medium truncate ${
                         active
                           ? 'text-[rgb(var(--accent-r),var(--accent-g),var(--accent-b))]'
                           : 'text-[#F4F5F7]'
@@ -608,7 +610,7 @@ function CollectionViews({
                     >
                       {track.title}
                     </p>
-                    <p className="text-[12px] text-[#8E98A6] truncate">
+                    <p className="tm-song-detail text-[12px] text-[#8E98A6] truncate">
                       {track.artist} · {track.album}
                       {track.source === 'local' ? tr(' · Local') : tr(' · Démo')}
                     </p>
@@ -699,58 +701,59 @@ function CollectionViews({
   }
 
   if (section === 'stats') {
-    const totalPlays = tracks.reduce((acc, t) => acc + t.playCount, 0);
-    const totalListeningSec = tracks.reduce(
+    const personal=personalTracks(tracks);
+    const totalPlays = personal.reduce((acc, t) => acc + t.playCount, 0);
+    const totalListeningSec = personal.reduce(
       (acc, t) => acc + (listeningHistory[t.id]?.seconds??0),
       0
     );
-    const localCount = tracks.filter((t) => t.source === 'local').length;
+
     const artistTotals=new Map<string,number>();
-    for(const t of tracks){const sec=listeningHistory[t.id]?.seconds??0;if(sec>0)artistTotals.set(t.artist,(artistTotals.get(t.artist)??0)+sec);}
+    for(const t of personal){const sec=listeningHistory[t.id]?.seconds??0;if(sec>0)artistTotals.set(t.artist,(artistTotals.get(t.artist)??0)+sec);}
     const topArtists=[...artistTotals].sort((a,b)=>b[1]-a[1]).slice(0,5);
-    const topTracks = [...tracks].filter(t=>!t.isDemo&&t.playCount>0)
+    const topTracks = personal.filter(t=>t.playCount>0)
       .sort((a, b) => b.playCount - a.playCount)
       .slice(0, 5);
 
     return (
-      <div className="pb-32">
+      <div className="tm-stats">
         <SectionHeader
           title={tr("Statistiques")}
-          subtitle={tr("Activité d'écoute calculée localement à partir de votre bibliothèque")}
+          subtitle={tr("Vos écoutes sur cet appareil")}
           onOpenMobileMenu={onOpenMobileMenu}
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
           <div className="glass-g1 rounded-2xl p-5">
-            <p className="text-[12px] text-[#8E98A6]">{tr("Temps d&apos;écoute mesuré")}</p>
+            <p className="text-[12px] text-[#8E98A6]">{tr("Temps d’écoute")}</p>
             <p className="text-[28px] font-semibold text-[#F4F5F7] mt-1 tabular-nums">
               {formatTotalListeningTime(totalListeningSec)}
             </p>
             <p className="text-[12px] text-[#8E98A6] mt-1 tabular-nums">
-              {totalPlays}{tr(" lancements historiques ")}</p>
+              {quantity(totalPlays,'plays')}</p>
           </div>
           <div className="glass-g1 rounded-2xl p-5">
             <p className="text-[12px] text-[#8E98A6]">{tr("Bibliothèque")}</p>
             <p className="text-[28px] font-semibold text-[#F4F5F7] mt-1 tabular-nums">
-              {tracks.length}{tr(" titres ")}</p>
+              {quantity(personal.length,'tracks')}</p>
             <p className="text-[12px] text-[#8E98A6] mt-1 tabular-nums">
-              {localCount}{tr(" locaux · ")}{tracks.length - localCount}{tr(" démo ")}</p>
+              {quantity(new Set(personal.map(t=>t.artist)).size,'artists')}</p>
           </div>
           <div className="glass-g1 rounded-2xl p-5">
             <p className="text-[12px] text-[#8E98A6]">{tr("Favoris & Playlists")}</p>
             <p className="text-[28px] font-semibold text-[#F4F5F7] mt-1 tabular-nums">
-              {tracks.filter((t) => t.favorite).length}{tr(" favoris ")}</p>
+              {quantity(personal.filter(t=>t.favorite).length,'favorites')}</p>
             <p className="text-[12px] text-[#8E98A6] mt-1 tabular-nums">
-              {playlists.length}{tr(" playlists actives ")}</p>
+              {quantity(playlists.filter(p=>!p.isDemo).length,'playlists')}</p>
           </div>
         </div>
 
-        <p className="text-xs text-white/50 mb-5">{tr("Le temps réel est mesuré depuis cette mise à jour. Les anciennes lectures ne sont pas estimées rétroactivement.")}</p>
+        <p className="text-xs text-white/50 mb-5">{tr("Les titres de démonstration sont exclus de vos statistiques.")}</p>
         {topArtists.length>0&&<div className="glass-g1 rounded-2xl p-5 mb-5"><h2 className="font-semibold mb-4">{tr("Vos artistes les plus écoutés")}</h2>{topArtists.map(([artist,seconds],i)=><div key={artist} className="tm-stat-artist"><span>{i+1}</span><div><div className="flex justify-between gap-3 text-sm"><strong className="truncate">{artist}</strong><small className="shrink-0 text-white/65">{formatTotalListeningTime(seconds)}</small></div><div className="tm-stat-bar"><i style={{width:(seconds/topArtists[0][1]*100)+'%'}}/></div></div></div>)}</div>}
         <div className="glass-g1 rounded-2xl p-5">
           <h2 className="text-[16px] font-semibold text-[#F4F5F7] mb-3.5">{tr("Titres les plus écoutés ")}</h2>
           <div className="flex flex-col gap-2.5">
-            {!topTracks.length&&<p className="text-sm text-white/55">{tr("Vos prochaines lectures apparaîtront ici.")}</p>}
+            {!topTracks.length&&<EmptyState message={tr('Écoutez vos titres importés pour découvrir votre classement.')}/>}
             {topTracks.map((t, idx) => (
               <button
                 key={t.id}

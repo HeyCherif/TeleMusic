@@ -156,7 +156,8 @@ export default function SoundGlassDock({
                       key={item.id}
                       type="button"
                       onClick={() => onPlayFromQueue(item.id)}
-                      className={`flex items-center justify-between gap-2.5 px-2 py-1.5 rounded-xl text-left transition-colors cursor-pointer ${
+                      aria-current={isCurrent || undefined}
+                      className={`tm-song flex items-center justify-between gap-2.5 px-2 py-1.5 rounded-xl text-left transition-colors cursor-pointer ${
                         isCurrent
                           ? 'bg-white/[0.11] text-white'
                           : 'hover:bg-white/[0.06] text-[#B9C0CA]'
@@ -175,7 +176,7 @@ export default function SoundGlassDock({
                         </div>
                         <div className="min-w-0">
                           <p
-                            className={`text-[13px] font-medium truncate ${
+                            className={`tm-song-title text-[13px] font-medium truncate ${
                               isCurrent
                                 ? 'text-[rgb(var(--accent-r),var(--accent-g),var(--accent-b))]'
                                 : 'text-[#F4F5F7]'
@@ -183,7 +184,7 @@ export default function SoundGlassDock({
                           >
                             {item.title}
                           </p>
-                          <p className="text-[11.5px] text-[#8E98A6] truncate">
+                          <p className="tm-song-detail text-[11.5px] text-[#8E98A6] truncate">
                             {item.artist}
                           </p>
                         </div>

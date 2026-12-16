@@ -33,8 +33,10 @@ import {useCollectionJourney} from '@/hooks/use-collection-journey';
 import CollectionStudio from './CollectionStudio';
 import HomeView from './HomeView';
 import ImmersivePlayer from './ImmersivePlayer';
+import type {Destination} from './Editorial';
 import LibraryView from './LibraryView';
 import Sidebar from './Sidebar';
+import {isActiveImport} from '@/lib/import-status';
 import SoundGlassDock from './SoundGlassDock';
 import QuickSoundDialog from './QuickSoundDialog';
 import {effectiveSound} from '@/lib/auto-sound';
@@ -659,6 +661,12 @@ export default function TeleMusicApp() {
     });
   }, []);
 
+  const addAlbumFavorites=useCallback((ids:string[])=>{
+    const next=Array.from(new Set([...favoriteIds,...ids]));
+    setFavoriteIds(next);
+    libraryRepo.saveFavorites(next).catch(()=>showToast(tr('Impossible d’enregistrer les favoris.')));
+  },[favoriteIds,showToast]);
+
   // Local audio file import -> analyze waveform + persist Blob in IndexedDB
   const handleImportFiles = useCallback(
     async (fileList: FileList | File[], quiet=false, youtube?:{id:string;title:string}):Promise<string[]> => {
@@ -971,11 +979,19 @@ export default function TeleMusicApp() {
 
   const {stack:records,current:record,open:openRecord,back:backRecord,reset:resetRecords}=useCollectionJourney();
   const explore=typeof window!=='undefined'&&nativeBridge()?openRecord:undefined;
-  const navigate=useCallback((sec:NavSection)=>{
+  const [favoritesOpen,setFavoritesOpen]=useState(false);
+  const [visit,setVisit]=useState(0);
+  const [shortcut,setShortcut]=useState<Destination>();
+  const navigate=useCallback((sec:NavSection,destination?:Destination)=>{
+
     const next=sec==='downloads'?'import':sec;
     changeDesktopPage(()=>{
       setImmersiveOpen(false);
       resetRecords();
+      if(destination) savedScroll.current[next]=0;
+      setShortcut(destination);
+      setFavoritesOpen(destination?.kind==='favorites');
+      setVisit(v=>v+1);
       setActiveSection(next);
     },immersiveOpen||activeSection===next||mobileMenuOpen);
   },[activeSection,immersiveOpen,mobileMenuOpen,resetRecords]);
@@ -998,7 +1014,7 @@ export default function TeleMusicApp() {
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
         e.preventDefault();
-        changeDesktopPage(()=>{setImmersiveOpen(false);resetRecords();setActiveSection('library');},true);
+        changeDesktopPage(()=>{setImmersiveOpen(false);resetRecords();setShortcut(undefined);setFavoritesOpen(false);setActiveSection('library');},true);
         window.setTimeout(() => librarySearchRef.current?.focus(), 60);
         return;
       }
@@ -1086,15 +1102,13 @@ export default function TeleMusicApp() {
   useEffect(()=>{if(!libraryHydrated)return;const timer=window.setTimeout(()=>{setImmersiveRetained(true);void import("./AmllStage");void import("./AmllBackdrop");void import("./FunkReactor");},1200);return()=>clearTimeout(timer);},[libraryHydrated]);
   const openImmersive=useCallback((source?:HTMLElement|null)=>changeImmersive(true,source),[changeImmersive]);
   const mainScrollRef=useRef<HTMLElement>(null);
-  useLayoutEffect(alignDesktopNav,[activeSection,mini]);
+  useLayoutEffect(alignDesktopNav,[activeSection,mini,shortcut,favoritesOpen,allPlaylists]);
   const savedScroll=useRef<Partial<Record<NavSection,number>>>({});
   const detailScroll=useRef(0);
-  useLayoutEffect(()=>{if(!immersiveOpen&&!mini&&mainScrollRef.current)mainScrollRef.current.scrollTop=record?detailScroll.current:(savedScroll.current[activeSection]??0);},[activeSection,immersiveOpen,mini]);
+  useLayoutEffect(()=>{if(!immersiveOpen&&!mini&&mainScrollRef.current)mainScrollRef.current.scrollTop=record?detailScroll.current:(savedScroll.current[activeSection]??0);},[activeSection,immersiveOpen,mini,visit]);
 
   const visibleImportJobs = useMemo(()=>localTracks.length?importJobs.filter(j=>!j.isDemo):importJobs,[localTracks.length,importJobs]);
-  const activeDownloadCount = visibleImportJobs.filter(
-    (j) => j.status !== 'completed'
-  ).length;
+  const activeDownloadCount = visibleImportJobs.filter(isActiveImport).length;
 
   return (
     <MotionConfig reducedMotion={settings.ecoMode||appearance.motion==="off"?"always":"user"}>
@@ -1133,6 +1147,10 @@ export default function TeleMusicApp() {
           {/* Persistent Sidebar */}
           <Sidebar
             activeSection={activeSection}
+            desktop={!!explore}
+            shortcut={favoritesOpen?{kind:'favorites'}:undefined}
+            playlists={allPlaylists}
+            onShortcut={navigate}
             onSelectSection={navigate}
             downloadCount={activeDownloadCount}
             localTrackCount={localTracks.length}
@@ -1146,7 +1164,7 @@ export default function TeleMusicApp() {
           <main key={activeSection} ref={mainScrollRef} onScroll={e=>{if(!immersiveOpen){if(record)detailScroll.current=e.currentTarget.scrollTop;else savedScroll.current[activeSection]=e.currentTarget.scrollTop;}}} className="flex-1 min-w-0 min-h-0 glass-scroll relative overflow-y-auto px-4 sm:px-7 pt-4 sm:pt-5">
               
                 <div key={activeSection} data-section={activeSection} data-record-open={!!record} className="tm-page-enter">
-                  {records.map((entry,index)=><RecordDetail key={index+entry.id} kind={entry.kind} id={entry.id}
+                  {records.map((entry,index)=><RecordDetail addFavorites={addAlbumFavorites} key={index+entry.id} kind={entry.kind} id={entry.id}
                     hidden={index!==records.length-1} tracks={allTracks} onExplore={openRecord} back={backRecord}
                     onPlay={playFromView} current={currentTrackId} playing={isPlaying} online={networkAllowed} favorite={handleToggleFavorite}/>)}
                   {activeSection === 'home' && (
@@ -1169,7 +1187,7 @@ export default function TeleMusicApp() {
 
                   {(activeSection === 'library' ||
                     activeSection === 'import') && (
-                    <LibraryView onExplore={activeSection==='library'?explore:undefined}
+                    <LibraryView key={visit} onFilterChange={setFavoritesOpen} initialFavorites={shortcut?.kind==='favorites'} onExplore={activeSection==='library'?explore:undefined}
                       tracks={allTracks}
                       lyricsStates={libraryLyricsStates}
                       metadataSearching={metadataSearching}
@@ -1207,7 +1225,9 @@ export default function TeleMusicApp() {
                   {activeSection !== 'home' &&
                     activeSection !== 'library' &&
                     activeSection !== 'import' && (
-                      (activeSection==="playlists"||activeSection==="albums"||activeSection==="artists")?<CollectionStudio onExplore={explore} online={networkAllowed} section={activeSection} tracks={allTracks} playlists={allPlaylists} currentTrackId={currentTrackId} onPlayTrack={playFromView} onCreatePlaylist={handleCreatePlaylist} onEditPlaylist={handleEditPlaylist} onDeletePlaylist={handleDeletePlaylist} onOpenMobileMenu={openMobile}/>:<CollectionViews
+                      (activeSection==="playlists"||activeSection==="albums"||activeSection==="artists")?<CollectionStudio key={visit}
+                        initialPlaylist={shortcut?.kind==='playlist'?shortcut.id:undefined}
+                        createOnOpen={shortcut?.kind==='create'} onExplore={explore} online={networkAllowed} section={activeSection} tracks={allTracks} playlists={allPlaylists} currentTrackId={currentTrackId} onPlayTrack={playFromView} onCreatePlaylist={handleCreatePlaylist} onEditPlaylist={handleEditPlaylist} onDeletePlaylist={handleDeletePlaylist} onOpenMobileMenu={openMobile}/>:<CollectionViews
                         listeningHistory={listeningHistory}
                         section={activeSection}
                         tracks={allTracks}

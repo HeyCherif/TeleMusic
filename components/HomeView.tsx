@@ -21,6 +21,7 @@ import { FEATURED_HERO_IDS, RECENT_ALBUM_CARDS } from '@/lib/demo-data';
 import { formatDuration } from '@/lib/library-utils';
 import type { NavSection, Playlist, Track } from '@/lib/types';
 
+import {Actions, type Destination} from './Editorial';
 interface HomeViewProps {
   smartMixes:SmartMix[];
   tracks: Track[];
@@ -32,7 +33,7 @@ interface HomeViewProps {
   onToggleFavorite: (trackId: string) => void;
   onOpenImmersive: (source?:HTMLElement|null) => void;
   onOpenSearch: () => void;
-  onNavigate: (section: NavSection) => void;
+  onNavigate: (section: NavSection, destination?:Destination) => void;
   onTriggerImport: () => void;
   onOpenMobileMenu: () => void;
 }
@@ -54,7 +55,7 @@ function HomeView({
 }: HomeViewProps) {
  useUILanguage();
   const [heroIdx, setHeroIdx] = useState(0);
-  const [heroMenuOpen, setHeroMenuOpen] = useState(false);
+
 
   const featuredTracks = useMemo(() => {
     const own=tracks.filter(t=>!t.isDemo);
@@ -88,7 +89,7 @@ function HomeView({
   };
 
   return (
-    <div className="flex flex-col gap-5 pb-32">
+    <div className="flex flex-col gap-5 pb-32 tm-home">
       {/* Top Global Search Row */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 flex-1 max-w-xl">
@@ -108,7 +109,7 @@ function HomeView({
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <Search className="w-4 h-4 shrink-0 text-[#8E98A6]" />
-              <span className="truncate">{tr("Rechercher un titre, un artiste, un album... ")}</span>
+              <span className="truncate">{tr("Rechercher une musique…")}</span>
             </span>
             <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono text-[#B9C0CA] bg-white/[0.06] border border-white/[0.08] shrink-0">
               Ctrl + K
@@ -118,7 +119,7 @@ function HomeView({
 
         <div className="hidden sm:flex items-center gap-3 shrink-0">
           <span className="text-[12px] text-[#8E98A6]">
-            {localTracks.length ? `${localTracks.length} titres locaux` : tr("Catalogue démo actif")}
+            {localTracks.length ? null : tr("Mode démo")}
           </span>
           <button
             type="button"
@@ -126,7 +127,7 @@ function HomeView({
             className="glass-button h-10 px-3.5 rounded-xl text-[13px] font-medium text-[#F4F5F7] flex items-center gap-2"
           >
             <FolderPlus className="w-4 h-4 text-[#B9C0CA]" />
-            <span>{tr("Importer audio")}</span>
+            <span>{tr("Importer de la musique")}</span>
           </button>
         </div>
       </div>
@@ -135,7 +136,7 @@ function HomeView({
       {heroTrack && (
         <section
           aria-label={tr("Album mis en avant")}
-          className="relative rounded-[22px] overflow-hidden border border-white/[0.14] h-[228px] sm:h-[246px] shadow-[0_24px_56px_-18px_rgba(0,0,0,0.68)]"
+          className="tm-home-banner relative rounded-[22px] overflow-hidden border border-white/[0.14] h-[228px] sm:h-[246px] shadow-[0_24px_56px_-18px_rgba(0,0,0,0.68)]"
         >
           <AnimatePresence mode="wait">
             <motion.div
@@ -147,8 +148,8 @@ function HomeView({
               className="absolute inset-0"
             >
               <Image
-                src={heroTrack.coverUrl}
-                alt={(tr("Pochette de ")+String(heroTrack.album)+tr(" par ")+String(heroTrack.artist)+tr(""))}
+                src={heroTrack.coverUrl || "/covers/unknown.svg"}
+                alt=""
                 fill
                 priority
                 sizes="(max-width: 1280px) 100vw, 1100px"
@@ -174,16 +175,16 @@ function HomeView({
             }}
           />
 
-          <div className="relative z-10 h-full flex flex-col justify-between p-5 sm:p-7">
+          <div className="tm-banner-content relative z-10 h-full flex flex-col justify-between p-5 sm:p-7">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#D8DDE5]/85">
-                {heroTrack.isDemo ? tr("Nouvel album · Démo") : tr("Dans votre bibliothèque")}
+                {tr("À la une")}
               </span>
             </div>
 
             <div className="flex items-end justify-between gap-4">
-              <div className="max-w-md">
-                <h1 className="text-[34px] sm:text-[42px] font-semibold tracking-[-0.03em] leading-[1.06] text-[#F4F5F7]">
+              <div className="max-w-md tm-banner-info">
+                <h1 title={heroTrack.isDemo ? heroTrack.album : heroTrack.title} className="text-[34px] sm:text-[42px] font-semibold tracking-[-0.03em] leading-[1.06] text-[#F4F5F7]">
                   {heroTrack.isDemo ? heroTrack.album : heroTrack.title}
                 </h1>
                 <p className="text-[15.5px] text-white/80 mt-1.5 font-normal">
@@ -194,7 +195,7 @@ function HomeView({
                   <button
                     type="button"
                     onClick={handleHeroPlay}
-                    className="glass-button h-11 px-5 rounded-xl flex items-center gap-2.5 text-[14px] font-medium text-white cursor-pointer"
+                    className="tm-play-primary glass-button h-11 px-5 rounded-xl flex items-center gap-2.5 text-[14px] font-medium text-white cursor-pointer"
                   >
                     {isHeroActive && isPlaying ? (
                       <>
@@ -209,58 +210,15 @@ function HomeView({
                     )}
                   </button>
 
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setHeroMenuOpen((prev) => !prev)}
-                      aria-label={tr("Options de l'album")}
-                      aria-expanded={heroMenuOpen}
-                      className="glass-button w-11 h-11 rounded-full flex items-center justify-center text-white/90 cursor-pointer"
-                    >
-                      <MoreHorizontal className="w-[18px] h-[18px]" />
-                    </button>
-
-                    {heroMenuOpen && (
-                      <div className="absolute left-0 bottom-13 z-30 w-52 rounded-2xl glass-g3 p-1.5 text-[13px]">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setHeroMenuOpen(false);
-                            if (!isHeroActive) {
-                              onPlayTrack(heroTrack.id,undefined,null);
-                            } else {
-                              onOpenImmersive(null);
-                            }
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[#F4F5F7] hover:bg-white/10 text-left"
-                        >
-                          <Mic2 className="w-4 h-4 text-[#B9C0CA]" />
-                          <span>{tr("Ouvrir les paroles")}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onToggleFavorite(heroTrack.id);
-                            setHeroMenuOpen(false);
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[#F4F5F7] hover:bg-white/10 text-left"
-                        >
-                          <Heart
-                            className={`w-4 h-4 ${
-                              heroTrack.favorite
-                                ? 'fill-current text-[rgb(var(--accent-r),var(--accent-g),var(--accent-b))]'
-                                : 'text-[#B9C0CA]'
-                            }`}
-                          />
-                          <span>
-                            {heroTrack.favorite
-                              ? tr('Retirer des favoris')
-                              : tr('Ajouter aux favoris')}
-                          </span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                  <button type="button" className="glass-button tm-hero-like"
+                    aria-pressed={heroTrack.favorite} aria-label={tr(heroTrack.favorite?'Retirer des favoris':'Ajouter aux favoris')}
+                    onClick={()=>onToggleFavorite(heroTrack.id)}>
+                    <Heart size={18} fill={heroTrack.favorite?'currentColor':'none'}/>
+                  </button>
+                  <Actions title={heroTrack.title} items={[
+                    {label:tr('Ouvrir les paroles'),run:()=>isHeroActive?onOpenImmersive(null):onPlayTrack(heroTrack.id,undefined,null)},
+                    {label:tr('Bibliothèque'),run:()=>onNavigate('library')}
+                  ]}/>
                 </div>
               </div>
 
@@ -281,7 +239,6 @@ function HomeView({
                       aria-label={(tr("Afficher ")+String(item.album)+tr(""))}
                       onClick={() => {
                         setHeroIdx(idx);
-                        setHeroMenuOpen(false);
                       }}
                       className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
                         selected
@@ -297,18 +254,18 @@ function HomeView({
         </section>
       )}
 
-      {/* Section: Écoutés récemment */}
+      {/* Section: Sélection découverte */}
       <section aria-labelledby="recent-heading" className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <h2
             id="recent-heading"
             className="text-[19px] font-semibold tracking-[-0.015em] text-[#F4F5F7]"
           >
-            {localTracks.length ? tr("Ajoutés récemment") : tr("Écoutés récemment")}
+            {localTracks.length ? tr("Ajoutés récemment") : tr("Sélection découverte")}
           </h2>
           <button
             type="button"
-            onClick={() => onNavigate('albums')}
+            onClick={() => onNavigate('library',{kind:'recent'})}
             className="flex items-center gap-1 text-[13px] text-[#B9C0CA] hover:text-white transition-colors cursor-pointer"
           >
             <span>{tr("Tout voir")}</span>
@@ -316,12 +273,13 @@ function HomeView({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="tm-recent-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
           {recentCards.map((card) => {
             const isCardActive = currentTrackId === card.id;
             return (
               <button
                 key={card.id}
+                title={card.title+" · "+card.artist}
                 data-tm-track-id={card.id}
                 type="button"
                 onClick={(e) => {
@@ -344,7 +302,7 @@ function HomeView({
                   }`}
                 >
                   <Image
-                    src={card.coverUrl}
+                    src={card.coverUrl || "/covers/unknown.svg"}
                     priority
                     alt={(tr("Pochette ")+String(card.title)+tr(""))}
                     fill
@@ -392,7 +350,7 @@ function HomeView({
             id="for-you-heading"
             className="text-[19px] font-semibold tracking-[-0.015em] text-[#F4F5F7]"
           >
-            {localTracks.length ? tr("Vos playlists") : tr("Pour vous")}
+            {tr("Vos playlists")}
           </h2>
           <button
             type="button"
@@ -405,7 +363,7 @@ function HomeView({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {playlists.length===0&&<button type="button" onClick={()=>onNavigate("playlists")} className="glass-g1 rounded-2xl p-4 text-left hover:bg-white/10 text-sm">{tr("Créer votre première playlist")}</button>}
+          {playlists.length===0&&<button type="button" onClick={()=>onNavigate("playlists",{kind:"create"})} className="glass-g1 rounded-2xl p-4 text-left hover:bg-white/10 text-sm">{tr("Créer votre première playlist")}</button>}
           {playlists.slice(0, 3).map((playlist) => {
             const firstId = playlist.trackIds[0];
             const isPlaylistPlaying =
@@ -418,6 +376,7 @@ function HomeView({
                 key={playlist.id}
                 type="button"
                 onClick={() => {
+                  if (!firstId) onNavigate("playlists",{kind:"playlist",id:playlist.id});
                   if (firstId) {
                     onPlayTrack(firstId, playlist.trackIds,null);
                   }
@@ -464,75 +423,7 @@ function HomeView({
       </section>
 
       {/* Imported Local Audio Quick Strip (appears automatically when user imports local files) */}
-      {localTracks.length > 0 && (
-        <section
-          aria-labelledby="local-home-heading"
-          className="flex flex-col gap-3"
-        >
-          <div className="flex items-center justify-between">
-            <h2
-              id="local-home-heading"
-              className="text-[17px] font-semibold tracking-[-0.01em] text-[#F4F5F7]"
-            >{tr("Vos fichiers locaux (")}{localTracks.length})
-            </h2>
-            <button
-              type="button"
-              onClick={() => onNavigate('library')}
-              className="flex items-center gap-1 text-[13px] text-[#B9C0CA] hover:text-white transition-colors"
-            >
-              <span>{tr("Ouvrir la bibliothèque")}</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {localTracks.slice(0, 6).map((track) => {
-              const active = currentTrackId === track.id;
-              return (
-                <button
-                  key={track.id}
-                  data-tm-track-id={track.id}
-                  type="button"
-                  onClick={(e) =>
-                    active && isPlaying
-                      ? onOpenImmersive(e.currentTarget.querySelector<HTMLElement>("[data-tm-home-art]"))
-                      : onPlayTrack(
-                          track.id,
-                          localTracks.map((t) => t.id), e.currentTarget.querySelector<HTMLElement>("[data-tm-home-art]")
-                        )
-                  }
-                  className={`glass-g1-subtle rounded-xl p-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
-                    active ? 'border-white/25 bg-white/[0.08]' : 'hover:bg-white/[0.06]'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div data-tm-home-art className="relative w-10 h-10 rounded-lg overflow-hidden shrink-0 border border-white/10">
-                      <Image
-                        src={track.coverUrl}
-                        alt={track.title}
-                        fill
-                        sizes="40px"
-                        referrerPolicy="no-referrer"
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[13.5px] font-medium text-[#F4F5F7] truncate">
-                        {track.title}
-                      </p>
-                      <p className="text-[12px] text-[#8E98A6] truncate">
-                        {track.artist}{tr(" · Local ")}</p>
-                    </div>
-                  </div>
-                  <span className="text-[12px] tabular-nums text-[#8E98A6] shrink-0">
-                    {formatDuration(track.durationSec)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

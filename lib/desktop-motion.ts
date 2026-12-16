@@ -14,7 +14,7 @@ export function changeDesktopPage(update:()=>void, immediate=false, cover?:Share
   pending=undefined;
   delete root.dataset.tmSwitching;
   const canAnimate=root.dataset.tmDesktop==='true' && !immediate &&
-    !document.hidden && root.dataset.ecoMode!=='true' &&
+    !document.hidden && root.dataset.tmLaunching!=='true' && root.dataset.ecoMode!=='true' &&
     root.dataset.tmMotion!=='off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(!canAnimate || !document.startViewTransition){
     update();

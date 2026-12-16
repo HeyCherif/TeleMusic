@@ -1,3 +1,5 @@
+@import './desktop-glass.css';
+
 /* Shared appearance tokens, for both Next and the static Core renderer. */
 html[data-tm-theme]{--tm-blur:12px;--tm-saturation:140%;--tm-surface:22,26,34}
 html[data-tm-theme] :is(.glass-g1,.glass-g1-subtle,.glass-g2,.glass-g3,.glass-shell,.glass-button){backdrop-filter:blur(var(--tm-blur)) saturate(var(--tm-saturation));-webkit-backdrop-filter:blur(var(--tm-blur)) saturate(var(--tm-saturation))}

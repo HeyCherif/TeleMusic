@@ -68,40 +68,50 @@ export function desktopLaunch(host) {
     animations.push(animation);
     return animation;
   }
-  function enter(selector, delay, duration, offset) {
-    document.querySelectorAll(selector).forEach(element => motion(element, [
-      {opacity:0, transform:offset}, {opacity:1, transform:'none'}
-    ], duration, delay));
-  }
   function play() {
     if (done || playing || !overlay) return;
     playing = true;
     clearTimeout(timer);
-    timer = setTimeout(finish, 1350);
-    // The live UI is already fully painted. Only the splash layers move:
-    // avoid simultaneous nested opacity/transform on sidebar, hero and glass.
-    const short = root.dataset.tmMotion === 'soft';
-    const total = short ? 200 : 720;
-    if (short) {
-      motion(overlay,[{opacity:1},{opacity:0}],total).onfinish = finish;
+    timer = setTimeout(finish, 1600);
+    const from = logo.getBoundingClientRect();
+    const to = target.getBoundingClientRect();
+    if (root.dataset.tmMotion === 'soft' || !from.width || !to.width) {
+      motion(overlay, [{opacity:1}, {opacity:0}], 240).onfinish = finish;
       return;
     }
-    const from=logo.getBoundingClientRect(),to=target.getBoundingClientRect();
-    if(!from.width||!to.width){motion(overlay,[{opacity:1},{opacity:0}],240).onfinish=finish;return;}
-    const x=to.left+to.width/2-from.left-from.width/2;
-    const y=to.top+to.height/2-from.top-from.height/2;
-    const scale=to.width/(from.width*92/160);
-    const curve='cubic-bezier(.25,.1,.25,1)';
-    // The background fades from frame one, not behind a moving opaque mask.
-    motion(background,[{opacity:1},{opacity:0}],total,0,curve);
-    motion(label,[{opacity:1},{opacity:0}],300,0,curve);
-    motion(logo,[
-      {transform:'translate3d(0,0,0) scale(1)',opacity:1},
-      {transform:'translate3d('+x+'px,'+y+'px,0) scale('+scale+')',opacity:1,offset:.83},
-      {transform:'translate3d('+x+'px,'+y+'px,0) scale('+scale+')',opacity:0}
-    ],total,0,'cubic-bezier(.3,.08,.3,1)');
-    motion(target,[{opacity:0},{opacity:0,offset:.83},{opacity:1}],total,0,'linear');
-    motion(overlay,[{opacity:1},{opacity:1}],total).onfinish=finish;
+
+    const dx = to.left + to.width / 2 - from.left - from.width / 2;
+    const dy = to.top + to.height / 2 - from.top - from.height / 2;
+    // PaintMark draws a 92px tile centered on a 160px canvas including the halo.
+    const scale = to.width / (from.width * 92 / 160);
+    const duration = 960;
+    const landing = .82;
+    const path = (x, y, size) => 'translate3d('+x+'px,'+y+'px,0) scale('+size+')';
+
+    // Let the wordmark clear before the hero becomes readable. Fade only the
+    // exported bitmap, leaving the live glass and its backdrop filters intact.
+    motion(label, [
+      {opacity:1, transform:'none'},
+      {opacity:0, transform:'translateY(8px)'}
+    ], 275, 0, 'cubic-bezier(.36,0,.55,1)');
+    motion(background, [{opacity:1}, {opacity:0}], 780, 125, 'cubic-bezier(.38,0,.23,1)');
+
+    // A quadratic arc lifts the mark above the hero. Sample once, then let
+    // the compositor interpolate, even if React is busy restoring the library.
+    const flight = Array.from({length:17}, (_, i) => {
+      const t = i / 16;
+      const lift = 4 * t * (1 - t) * Math.min(90, Math.abs(dy) * .28);
+      return {transform:path(dx * t, dy * t - lift, 1 + (scale - 1) * t)};
+    });
+    motion(logo, flight, duration * landing, 0, 'cubic-bezier(.38,.02,.32,1)');
+    // Keep both opacity tracks on the same clock, independent of travel easing.
+    const end = duration * landing;
+    // Reveal the title only after the mark has cleared the lettering.
+    target.parentElement?.querySelectorAll('.tm-titlebar-name, .tm-titlebar-sub').forEach(text => {
+      motion(text, [{opacity:0}, {opacity:1}], 230, duration - 230);
+    });
+    motion(target, [{opacity:0}, {opacity:1}], duration - end, end, 'linear');
+    motion(logo, [{opacity:1}, {opacity:0}], duration - end, end, 'linear').onfinish = finish;
   }
   async function prepare(frame) {
     if (done || overlay) return;

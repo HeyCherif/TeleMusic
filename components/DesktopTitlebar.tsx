@@ -28,8 +28,8 @@ export default function DesktopTitlebar({playing,animateLogo,readSpectrum}:{play
       <span className="tm-titlebar-name">TeleMusic</span>{!mini&&<span className="tm-titlebar-sub">Sound in Glass</span>}
    </div>
    <div className="tm-window-actions">
-      {!mini&&<button type="button" aria-label="Dynamic Island" title="Dynamic Island" aria-pressed={island} onClick={()=>bridge()?.postMessage("island:toggle")}><RectangleHorizontal size={17}/></button>}
-      {!mini&&<button aria-label={fullscreen?tr("Quitter le plein ecran"):tr("Plein ecran")} title={tr("Plein ecran (F11)")} onClick={()=>send("fullscreen")}>{fullscreen?<Minimize size={15}/>:<Maximize size={15}/>}</button>}
+      <button type="button" aria-label="Dynamic Island" title="Dynamic Island" aria-pressed={island} onClick={()=>bridge()?.postMessage("island:toggle")}><RectangleHorizontal size={17}/></button>
+      {!mini&&<button aria-label={fullscreen?tr("Quitter le plein écran"):tr("Plein écran")} title={(fullscreen?tr("Quitter le plein écran"):tr("Plein écran"))+" (F11)"} onClick={()=>send("fullscreen")}>{fullscreen?<Minimize size={15}/>:<Maximize size={15}/>}</button>}
       <button aria-label={mini?tr("Restaurer le lecteur"):tr("Mini-lecteur")} title={mini?tr("Restaurer le lecteur"):tr("Mini-lecteur")} onClick={()=>send("mini")}>{mini?<PanelTopOpen size={16}/>:<PanelTopClose size={16}/>}</button>
       <button aria-label={tr("Réduire dans la zone de notification")} title={tr("Lecture en arrière-plan")} onClick={()=>send("tray")}><ChevronDown size={17}/></button>
       <button aria-label={tr("Réduire la fenêtre")} title={tr("Réduire")} onClick={()=>send('minimize')}><Minus size={16}/></button>

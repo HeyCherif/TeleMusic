@@ -101,7 +101,10 @@ export default function ImmersivePlayer({
   const [fluid,setFluid]=useState(true);
   const amllActive=Boolean(lyrics?.synced&&!classic&&!ecoMode);
 
-  const stageRef = useRef<HTMLDivElement>(null); useSceneHandoff(stageRef,track.id+":"+profile+":"+reactor+":"+animeFocus,ecoMode||reduceVisuals||Boolean(reducedMotion)||!active||!visible);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const scene = [track.id, profile, reactor, animeFocus, reactor && funk808 && effectsReady].join(':');
+  useSceneHandoff(stageRef, track.id, track.coverUrl, scene,
+    ecoMode || reduceVisuals || Boolean(reducedMotion) || !active || !visible);
   const lyricsContainerRef = useRef<HTMLDivElement>(null);
   const lineRefs = useRef<Array<HTMLButtonElement | null>>([]); const lastLyricsView=useRef<HTMLElement|null>(null);
   const lrcInputRef = useRef<HTMLInputElement>(null);
@@ -341,6 +344,7 @@ export default function ImmersivePlayer({
           {!visible||!showLyrics ? null : lyrics && lyrics.lines.length > 0 ? (amllActive ? (effectsReady?<AmllStage key={track.id} lyrics={displayLyrics!} durationSec={durationSec} showTranslation={showTranslation} offsetMs={effectiveOffset} playing={isPlaying} pausedTime={isPlaying?0:currentTimeSec} readTime={readAudioTime} onSeek={onSeek} reducedMotion={Boolean(reducedMotion)||reduceVisuals||ecoMode}/>:<div className="tm-lyric-warmup" aria-hidden="true"/>) : (
             <>
               <div
+                key={track.id}
                 ref={lyricsContainerRef}
                 className="tm-lyrics-scroll relative flex-1 min-h-0 overflow-y-auto"
                 style={{
@@ -400,7 +404,7 @@ export default function ImmersivePlayer({
         </div>
       </div>
       <footer className="tm-player-footer">
-          <div className="tm-funk-meta w-full mt-4 flex items-center justify-between gap-3">
+          <div className="tm-funk-meta w-full mt-4 flex items-center justify-between gap-3" aria-live="polite">
             <div key={"meta-"+track.id} className="min-w-0 tm-track-meta-enter">
               <h1 className="tm-immersive-title font-semibold text-[#F4F5F7] break-words" title={track.title}>
                 {track.title}
@@ -433,7 +437,10 @@ export default function ImmersivePlayer({
             </div>
           </div>
           <div className="tm-immersive-controls w-full">
-            <input className="glass-range w-full" type="range" min={0} max={Math.max(1,durationSec)} step={0.1} value={Math.min(currentTimeSec,Math.max(1,durationSec))} onChange={e=>onSeek(Number(e.target.value))} aria-label={tr("Position de lecture")}/>
+            <input className="glass-range w-full" type="range"
+              style={{'--tm-position': Math.min(100, Math.max(0, currentTimeSec / Math.max(1,durationSec) * 100))+'%'} as React.CSSProperties}
+              aria-valuetext={formatDuration(currentTimeSec)+' / '+formatDuration(durationSec)}
+              min={0} max={Math.max(1,durationSec)} step={0.1} value={Math.min(currentTimeSec,Math.max(1,durationSec))} onChange={e=>onSeek(Number(e.target.value))} aria-label={tr("Position de lecture")}/>
             <div className="flex justify-between text-[12px] tabular-nums text-white/65"><span>{formatDuration(currentTimeSec)}</span><span>{formatDuration(durationSec)}</span></div>
             <div className="tm-transport">
               <button type="button" onClick={onPrev} aria-label={tr("Piste précédente")}><SkipBack size={22} fill="currentColor"/></button>

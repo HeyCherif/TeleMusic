@@ -26,7 +26,7 @@ function revealWithoutCover(){
 function geometry(el:HTMLElement){const r=el.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height,borderRadius:getComputedStyle(el).borderRadius};}
 export function transitionPlayer(update:()=>void,disabled:boolean,selectedSource?:HTMLElement|null){
  cleanupActive?.();stopReveal?.();
- if(disabled||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches){update();return;}
+ if(disabled||document.querySelector('.tm-mini-v130')||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches){update();return;}
  const source=selectedSource===undefined?activeCover():selectedSource,image=source?.querySelector('img');
  const sceneOnly=()=>{flushSync(update);if(document.querySelector('.tm-player-layer[data-open=true]'))revealWithoutCover();};
  if(!source||!source.isConnected||!image?.complete||!image.naturalWidth){sceneOnly();return;}

@@ -114,3 +114,65 @@ html[data-tm-motion=full]:not([data-eco-mode=true]) .tm-app{transition:--tm-scen
 .tm-app .tm-player-layer .tm-funk-scene .tm-immersive-art{opacity:.07;filter:blur(70px) saturate(115%)}
 .tm-app .tm-player-layer .tm-funk-scene .tm-immersive-cover{transform:scale(var(--tm-funk-pulse,1));box-shadow:0 24px 68px #0008,0 0 40px rgba(var(--accent-r),var(--accent-g),var(--accent-b),var(--tm-funk-glow,.1))!important}
 @media(prefers-reduced-motion:reduce){.tm-app .tm-player-layer .tm-funk-scene .tm-immersive-cover{transform:none}}
+
+/* Desktop player: the cover and its diffused reflection share one fade. */
+.tm-previous-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: center / cover no-repeat;
+}
+html[data-tm-desktop=true] .tm-app .tm-player-layer .tm-immersive-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(138deg, #ffffff12, transparent 28%, transparent 74%, #0001);
+  box-shadow: inset 0 1px #ffffff38, inset 0 0 0 1px #ffffff0c;
+}
+html[data-tm-desktop=true] .tm-app .tm-player-layer .tm-player-footer {
+  background: linear-gradient(180deg, transparent, #0000001a);
+}
+html[data-tm-desktop=true] .tm-app .tm-player-layer .tm-player-footer .tm-transport {
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid #ffffff26;
+  border-radius: 999px;
+  background: linear-gradient(155deg, #ffffff19, #ffffff06), #10121744;
+  box-shadow: inset 0 1px #ffffff14, 0 6px 20px #0002;
+}
+html[data-tm-desktop=true] .tm-app .tm-player-layer .tm-transport .tm-play {
+  background: linear-gradient(#fff, #e9ebf1);
+  color: #171923;
+  box-shadow: 0 2px 10px #0004, 0 0 16px #ffffff12;
+}
+html[data-tm-desktop=true] .tm-player-footer .tm-transport button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+html[data-tm-desktop=true] .tm-immersive-controls > input.glass-range::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, #ffffffa6, #fff var(--tm-position), #ffffff32 var(--tm-position));
+}
+html[data-tm-desktop=true] .tm-player-footer .tm-immersive-controls > div:nth-child(2) {
+  color: #ffffffcf;
+}
+html[data-tm-desktop=true] .tm-player-footer .tm-immersive-controls > div:nth-child(2) span + span::before {
+  content: '/';
+  margin-right: 8px;
+  color: #ffffff68;
+}
+html[data-tm-desktop=true] .tm-line-active .tm-lyric-translation {
+  color: #ffffffd9;
+}
+@media (max-height: 620px), (max-width: 900px) {
+  html[data-tm-desktop=true] .tm-app .tm-player-layer .tm-player-footer .tm-transport {
+    gap: 3px;
+    padding: 2px 5px;
+  }
+}
+
+/* The lyrics engine already fades the entire inactive line. */
+html[data-tm-desktop=true] .tm-lyrics-column .tm-amll-player [data-amll-role="translation"] {
+  opacity: .68;
+}

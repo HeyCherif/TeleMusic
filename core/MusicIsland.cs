@@ -13,8 +13,8 @@ partial class MusicWindow {
         if (web.CoreWebView2 == null) return;
         var w = new MusicIsland(web.CoreWebView2.Environment, Screen.FromControl(this), command => {
             if (command == "restore") { RestoreWindow(); return; }
-            if (command == "immersive") { RestoreWindow(); Post("media:immersive"); return; }
-            if (command == "queue") { RestoreWindow(); Post("media:queue"); return; }
+            if (command == "immersive") { RestoreWindow(); RequestMini("media:immersive"); return; }
+            if (command == "queue") { RestoreWindow(); RequestMini("media:queue"); return; }
             if (command == "favorite") { Post("media:favorite"); return; }
             if (command.StartsWith("volume:")) { Post("media:" + command); return; }
             if (command.StartsWith("seek:")) { Post("media:" + command); return; }
@@ -37,7 +37,7 @@ partial class MusicWindow {
 }
 
 sealed class MusicIsland : Form {
-    // Generous shadow-safe logical canvas so drop-shadows decay to 0% alpha with zero clipping
+    // Leave room for the soft edge in both window sizes.
     const int LogicalFullW = 560, LogicalFullH = 264;
     const int LogicalCompactW = 428, LogicalCompactH = 76;
 
@@ -156,7 +156,7 @@ sealed class MusicIsland : Form {
     }
 
     void ApplyHitBox(bool full) {
-        if (IsDisposed) return;
+        if (IsDisposed || (boxExpanded==full && wv.Width==S(LogicalFullW) && wv.Height==S(LogicalFullH))) return;
         boxExpanded = full;
         var b = screen.Bounds;
         int fullW = S(LogicalFullW), fullH = S(LogicalFullH);
@@ -196,7 +196,7 @@ sealed class MusicIsland : Form {
             }
         } else if (cardExpanded && !dragging) {
             int halfW = S(218), maxH = S(204);
-            if (Math.Abs(cur.X - cx) > halfW || cur.Y > sb.Top + maxH) {
+            if (Math.Abs(cur.X - cx) > halfW || cur.Y < sb.Top || cur.Y > sb.Top + maxH) {
                 PostToIsland("host:hover:out");
             }
         }
@@ -242,7 +242,7 @@ sealed class MusicIsland : Form {
     --p-rgb: 244, 134, 118;
     --c-rgb: 148, 108, 236;
     --m-rgb: 214, 118, 178;
-    --ease-spring: cubic-bezier(0.22, 1.04, 0.32, 1);
+    --ease-spring: cubic-bezier(.26,.04,.18,1);
     --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
   }
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -261,65 +261,67 @@ sealed class MusicIsland : Form {
     padding-top: 0;
   }
 
-  /* Outer drop-shadow wrapper (plenty of room inside 560x264 canvas -> zero shadow clipping) */
+  /* Stationary layout. The mask moves, the labels and controls never reflow. */
   .notch-shadow {
-    position: relative;
-    display: flex;
-    justify-content: center;
-    filter:
-      drop-shadow(0 12px 18px rgba(0, 0, 0, 0.62))
-      drop-shadow(0 3px 7px rgba(0, 0, 0, 0.44));
+    position:relative;
+    width:438px;
+    height:188px;
+    --fold:340ms cubic-bezier(.28,.04,.2,1);
   }
-
-  /* Unified Sculpted Notch Surface (Width includes 16px left + 16px right concave ears!) */
+  .notch-shadow::before {
+    content:'';
+    position:absolute;
+    inset:0 21px 2px;
+    border-radius:0 0 27px 27px;
+    box-shadow:0 5px 13px -4px rgba(4,6,15,.32),0 2px 4px -2px rgba(4,6,15,.20);
+    transform:translateY(-146px) scaleX(.765);
+    transition:transform var(--fold);
+    pointer-events:none;
+  }
+  .notch-shadow:has(.expanded)::before {transform:none}
   .notch {
-    position: relative;
-    width: 344px;   /* 312px inner body + 2*16px sculpted concave top ears */
-    height: 42px;
-    background:
-      linear-gradient(176deg, rgba(28, 31, 43, 0.985) 0%, rgba(18, 20, 30, 0.99) 55%, rgba(12, 14, 21, 0.995) 100%);
-    clip-path: url(#notchClip);
-    overflow: hidden;
-    cursor: pointer;
-    transition:
-      width 380ms var(--ease-spring),
-      height 380ms var(--ease-spring);
+    position:relative;
+    width:100%;height:100%;
+    background:linear-gradient(176deg,#1c1f2b,#12141e 55%,#0c0e15);
+    clip-path:path('M47 0 H391 Q375 0 375 16 V23 Q375 42 356 42 H82 Q63 42 63 23 V16 Q63 0 47 0 Z');
+    transition:clip-path var(--fold);
+    cursor:pointer;
   }
   .notch.expanded {
-    width: 438px;   /* 406px inner body + 2*16px sculpted concave top ears */
-    height: 188px;
-    cursor: default;
+    clip-path:path('M0 0 H438 Q422 0 422 16 V160 Q422 188 394 188 H44 Q16 188 16 160 V16 Q16 0 0 0 Z');
+    cursor:default;
   }
-
-  /* Continuous Specular SVG Rim Overlay */
-  .rim-svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 7;
+  .notch::after {
+    content:'';
+    position:absolute;
+    inset:0 16px;
+    border-radius:0 0 28px 28px;
+    box-shadow:inset 0 -1px 0 rgba(255,255,255,.24);
+    pointer-events:none;
+    transform:translateY(-146px) scaleX(.769);
+    transition:transform var(--fold);
+    z-index:7;
   }
+  .notch.expanded::after {transform:none}
 
   /* iOS 26 Chromatic Optical Refraction Orbs (flow seamlessly into ears!) */
   .refract-left, .refract-right {
     position: absolute;
     pointer-events: none;
     border-radius: 50%;
-    filter: blur(28px);
     transition: opacity 420ms ease, transform 500ms ease;
     z-index: 0;
   }
   .refract-left {
     width: 225px; height: 155px;
     left: -22px; top: -28px;
-    background: radial-gradient(circle, rgba(var(--p-rgb), 0.34) 0%, rgba(var(--m-rgb), 0.13) 56%, transparent 76%);
+    background: radial-gradient(ellipse closest-side, rgba(var(--p-rgb),.34), rgba(var(--m-rgb),.12) 58%, transparent);
     opacity: 0.72;
   }
   .refract-right {
     width: 230px; height: 165px;
     right: -28px; bottom: -38px;
-    background: radial-gradient(circle, rgba(var(--c-rgb), 0.32) 0%, rgba(var(--m-rgb), 0.12) 56%, transparent 76%);
+    background: radial-gradient(ellipse closest-side, rgba(var(--c-rgb),.32), rgba(var(--m-rgb),.12) 58%, transparent);
     opacity: 0.68;
   }
   .notch.expanded .refract-left { opacity: 0.94; transform: translate(10px, 10px) scale(1.06); }
@@ -346,11 +348,9 @@ sealed class MusicIsland : Form {
   /* Shared Morphing HD Artwork (offset +16px horizontally for left concave ear) */
   .artwork-box {
     position: absolute;
-    left: 30px; /* 16px ear + 14px inner padding */
-    top: 7px;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
+    left:36px;top:20px;width:56px;height:56px;
+    transform:translate(26px,-28px) scale(.4642857);
+    border-radius:50%;
     overflow: hidden;
     z-index: 4;
     background: linear-gradient(135deg, rgb(var(--c-rgb)), rgb(var(--p-rgb)));
@@ -360,20 +360,11 @@ sealed class MusicIsland : Form {
       inset 0 0 0 1px rgba(255, 255, 255, 0.25);
     cursor: pointer;
     transition:
-      left 380ms var(--ease-spring),
-      top 380ms var(--ease-spring),
-      width 380ms var(--ease-spring),
-      height 380ms var(--ease-spring),
-      border-radius 380ms var(--ease-smooth),
-      box-shadow 380ms ease,
-      transform 180ms ease;
+      transform var(--fold),border-radius var(--fold),box-shadow var(--fold);
   }
   .notch.expanded .artwork-box {
-    left: 36px; /* 16px ear + 20px inner padding */
-    top: 20px;
-    width: 56px;
-    height: 56px;
-    border-radius: 14px;
+    transform:none;
+    border-radius:14px;
     box-shadow:
       0 10px 24px -4px rgba(0, 0, 0, 0.7),
       0 0 24px -4px rgba(var(--p-rgb), 0.44),
@@ -390,8 +381,9 @@ sealed class MusicIsland : Form {
   .compact-layer {
     position: relative;
     z-index: 3;
-    width: 100%;
-    height: 42px;
+    left:47px;
+    width:344px;
+    height:42px;
     display: flex;
     align-items: center;
     padding: 0 31px 3px 64px; /* +16px left & right ear offset */
@@ -431,7 +423,7 @@ sealed class MusicIsland : Form {
     width: 2.5px;
     height: 4px;
     border-radius: 999px;
-    transition: height 85ms linear;
+    transform-origin:center;
   }
   .mini-spectrum span:nth-child(1) { background: rgb(var(--p-rgb)); }
   .mini-spectrum span:nth-child(2) { background: color-mix(in srgb, rgb(var(--p-rgb)) 72%, rgb(var(--c-rgb))); }
@@ -451,11 +443,11 @@ sealed class MusicIsland : Form {
   }
   .compact-progress-fill {
     height: 100%;
-    width: 0%;
+    width:100%;transform:scaleX(0);transform-origin:left;
     border-radius: 999px;
     background: linear-gradient(90deg, rgb(var(--c-rgb)) 0%, rgb(var(--m-rgb)) 52%, rgb(var(--p-rgb)) 100%);
     box-shadow: 0 0 8px rgba(var(--p-rgb), 0.72);
-    transition: width 180ms linear;
+    transition:none;
   }
 
   /* ================= 02. HOVER-EXPANDED LIQUID GLASS CARD LAYER ================= */
@@ -623,37 +615,23 @@ sealed class MusicIsland : Form {
   .vol-hud.visible { opacity: 1; transform: translateY(0) scale(1); }
   .vol-bar { width: 54px; height: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
   .vol-bar-fill { height: 100%; width: 78%; border-radius: 999px; background: linear-gradient(90deg, rgb(var(--c-rgb)), rgb(var(--p-rgb))); }
+  .artwork-box img { position:absolute; inset:0; }
+  .artwork-box img.outgoing { opacity:0; transition:opacity 410ms ease; }
+  .notch.expanded .expanded-layer { transition-delay:95ms,55ms; }
+  .notch:not(.expanded) .expanded-layer { transition:opacity 125ms ease,transform 225ms ease; }
+  html.reduced .notch-shadow {--fold:0s linear}
+  @media(prefers-reduced-motion:reduce){ .notch-shadow {--fold:0s linear} }
+  html.reduced *, html.reduced *::before, html.reduced *::after { transition:none!important;animation:none!important }
+  @media(prefers-reduced-motion:reduce) { * {transition:none!important;animation:none!important} }
 </style>
 </head>
 <body>
-  <!-- Dynamic Unified SVG ClipPath (zero seam between concave ears & glass prism body) -->
-  <svg width='0' height='0' style='position:absolute'>
-    <defs>
-      <clipPath id='notchClip' clipPathUnits='userSpaceOnUse'>
-        <path id='clipPathD' d='M0,0 L344,0 A16,16 0 0,0 328,16 L328,23 A19,19 0 0,1 309,42 L35,42 A19,19 0 0,1 16,23 L16,16 A16,16 0 0,0 0,0 Z'/>
-      </clipPath>
-    </defs>
-  </svg>
-
   <div class='stage'>
     <div class='notch-shadow'>
       <div class='notch' id='notch'>
         <div class='refract-left'></div>
         <div class='refract-right'></div>
         <div class='sensor-pill'></div>
-
-        <!-- Continuous Specular 1px Glass Bevel tracing concave ears + bottom curve (zero top border!) -->
-        <svg class='rim-svg' id='rimSvg'>
-          <defs>
-            <linearGradient id='rimGrad' x1='0' y1='0' x2='0' y2='1'>
-              <stop offset='0%' stop-color='#FFFFFF' stop-opacity='0'/>
-              <stop offset='24%' stop-color='#F2F5FF' stop-opacity='0.18'/>
-              <stop offset='82%' stop-color='#FFFFFF' stop-opacity='0.30'/>
-              <stop offset='100%' stop-color='#FFFFFF' stop-opacity='0.40'/>
-            </linearGradient>
-          </defs>
-          <path id='rimPathD' fill='none' stroke='url(#rimGrad)' stroke-width='1.15'/>
-        </svg>
 
         <!-- Shared Morphing HD Artwork -->
         <div class='artwork-box' id='artBox' title='Ouvrir TeleMusic'>
@@ -748,10 +726,34 @@ sealed class MusicIsland : Form {
   const send = (m) => { if (host) host.postMessage(m); };
 
   const notch = document.getElementById('notch');
-  const clipPathD = document.getElementById('clipPathD');
-  const rimPathD = document.getElementById('rimPathD');
   const artBox = document.getElementById('artBox');
   const artImg = document.getElementById('artImg');
+  let artVersion = 0;
+  const motionAllowed = () => !document.documentElement.classList.contains('reduced') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  async function changeArtwork(url) {
+    const version = ++artVersion;
+    if (!url) {
+      artImg.classList.remove('loaded');
+      artImg.removeAttribute('src');
+      artBox.querySelector('.outgoing')?.remove();
+      return;
+    }
+    if (artImg.src === url) return;
+    const next = new Image();
+    next.src = url;
+    try { await next.decode(); } catch { return; }
+    if (version !== artVersion) return;
+    artBox.querySelector('.outgoing')?.remove();
+    if (motionAllowed() && artImg.naturalWidth) {
+      const previous = artImg.cloneNode(false);
+      previous.removeAttribute('id');
+      previous.className = 'outgoing';
+      artBox.appendChild(previous);
+      previous.animate([{opacity:1},{opacity:0}], {duration:410,easing:'ease-in-out'}).onfinish=()=>previous.remove();
+    }
+    artImg.src = url;
+    artImg.classList.add('loaded');
+  }
   const cTitle = document.getElementById('cTitle');
   const cArtist = document.getElementById('cArtist');
   const cSep = document.getElementById('cSep');
@@ -795,27 +797,6 @@ sealed class MusicIsland : Form {
   let hoverTimer = 0;
   let leaveTimer = 0;
   let volTimer = 0;
-  let lastW = 0, lastH = 0;
-
-  function syncSculptedGeometry() {
-    const rect = notch.getBoundingClientRect();
-    const W = rect.width, H = rect.height;
-    if (Math.abs(W - lastW) < 0.15 && Math.abs(H - lastH) < 0.15) return;
-    lastW = W; lastH = H;
-    const ear = 16;
-    const t = Math.max(0, Math.min(1, (H - 42) / (188 - 42)));
-    const r = Math.min(H - ear - 1, 18.5 + t * 9.5);
-
-    const clip = `M 0,0 L ${W.toFixed(2)},0 A ${ear},${ear} 0 0,0 ${(W - ear).toFixed(2)},${ear} L ${(W - ear).toFixed(2)},${(H - r).toFixed(2)} A ${r.toFixed(2)},${r.toFixed(2)} 0 0,1 ${(W - ear - r).toFixed(2)},${H.toFixed(2)} L ${(ear + r).toFixed(2)},${H.toFixed(2)} A ${r.toFixed(2)},${r.toFixed(2)} 0 0,1 ${ear},${(H - r).toFixed(2)} L ${ear},${ear} A ${ear},${ear} 0 0,0 0,0 Z`;
-    clipPathD.setAttribute('d', clip);
-
-    // Inset 0.55px open contour (no top edge line at y=0!)
-    const ins = 0.55;
-    const ri = Math.max(2, r - ins);
-    const rim = `M 0.5,0.2 A ${ear},${ear} 0 0,1 ${(ear + ins).toFixed(2)},${ear.toFixed(2)} L ${(ear + ins).toFixed(2)},${(H - r).toFixed(2)} A ${ri.toFixed(2)},${ri.toFixed(2)} 0 0,0 ${(ear + r).toFixed(2)},${(H - ins).toFixed(2)} L ${(W - ear - r).toFixed(2)},${(H - ins).toFixed(2)} A ${ri.toFixed(2)},${ri.toFixed(2)} 0 0,0 ${(W - ear - ins).toFixed(2)},${(H - r).toFixed(2)} L ${(W - ear - ins).toFixed(2)},${ear.toFixed(2)} A ${ear},${ear} 0 0,1 ${(W - 0.5).toFixed(2)},0.2`;
-    rimPathD.setAttribute('d', rim);
-  }
-
   function hexToRgb(hex, fallback) {
     if (!hex || hex.length !== 6) return fallback;
     const n = parseInt(hex, 16);
@@ -824,14 +805,33 @@ sealed class MusicIsland : Form {
     return [boost((n >> 16) & 255, 52), boost((n >> 8) & 255, 46), boost(n & 255, 56)];
   }
 
+  let paletteKey = '';
+  let paletteFrame = 0;
   function applyPalette(pHex, cHex) {
+    const key = pHex + ':' + cHex;
+    if (key === paletteKey) return;
+    paletteKey = key;
+    cancelAnimationFrame(paletteFrame);
     const p = hexToRgb(pHex, [244, 134, 118]);
     let c = hexToRgb(cHex, [148, 108, 236]);
     if (Math.abs(p[0] - c[0]) + Math.abs(p[2] - c[2]) < 65) {
-      c = [Math.min(255, Math.round(p[2] * 0.55 + 96)), Math.min(255, Math.round(p[1] * 0.5 + 78)), Math.min(255, Math.round(p[0] * 0.58 + 138))];
+      c = p.map(value => Math.round(value * .63 + 86));
     }
-    state.pRgb = p;
-    state.cRgb = c;
+    const startP = state.pRgb, startC = state.cRgb;
+    const start = performance.now();
+    function blend(now) {
+      const t = motionAllowed() ? Math.max(0, Math.min(1, (now - start) / 540)) : 1;
+      const eased = t * t * (3 - 2 * t);
+      const mix = (a,b) => a.map((x,i) => Math.round(x + (b[i] - x) * eased));
+      state.pRgb = mix(startP, p);
+      state.cRgb = mix(startC, c);
+      paintPalette(state.pRgb, state.cRgb);
+      if (t < 1) paletteFrame = requestAnimationFrame(blend);
+    }
+    blend(start);
+  }
+
+  function paintPalette(p, c) {
     const m = [Math.round((p[0] + c[0]) * 0.5), Math.round((p[1] + c[1]) * 0.46), Math.round((p[2] + c[2]) * 0.54)];
     const root = document.documentElement.style;
     root.setProperty('--p-rgb', p.join(', '));
@@ -840,6 +840,7 @@ sealed class MusicIsland : Form {
   }
 
   function setExpanded(open) {
+    clearTimeout(hoverTimer);clearTimeout(leaveTimer);
     if (expanded === open) return;
     expanded = open;
     notch.classList.toggle('expanded', expanded);
@@ -856,7 +857,7 @@ sealed class MusicIsland : Form {
 
   notch.addEventListener('pointerleave', () => {
     clearTimeout(hoverTimer);
-    if (expanded && !scrubbing) {
+    if (!host && expanded && !scrubbing) {
       clearTimeout(leaveTimer);
       leaveTimer = setTimeout(() => setExpanded(false), 290);
     }
@@ -932,6 +933,9 @@ sealed class MusicIsland : Form {
   function syncTextUI() {
     const t = state.title || 'TeleMusic';
     const a = state.artist || '';
+    if (motionAllowed() && cTitle.textContent !== t) {
+      for (const el of [cTitle,eTitle]) el.animate([{opacity:.25,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});
+    }
     cTitle.textContent = t;
     cArtist.textContent = a;
     cSep.style.display = a ? 'inline' : 'none';
@@ -940,7 +944,10 @@ sealed class MusicIsland : Form {
     eSep.style.display = a ? 'inline' : 'none';
 
     const sub = state.lyric || state.album || 'Sound in Glass';
-    if (eLyric.textContent !== sub) eLyric.textContent = sub;
+    if (eLyric.textContent !== sub) {
+      eLyric.textContent = sub;
+      if (motionAllowed()) eLyric.animate([{opacity:.15},{opacity:1}], {duration:230});
+    }
 
     iconPlay.style.display = state.playing ? 'none' : 'block';
     iconPause.style.display = state.playing ? 'block' : 'none';
@@ -954,9 +961,19 @@ sealed class MusicIsland : Form {
     return cur / state.duration;
   }
 
-  function tickFrame() {
-    syncSculptedGeometry();
-
+  let previousPaint = -1;
+  function tickFrame(now) {
+    requestAnimationFrame(tickFrame);
+    if (document.hidden || now - previousPaint < (scrubbing ? 0 : 30)) return;
+    previousPaint = now;
+    const prog = liveProgress();
+    cProg.style.transform = 'scaleX(' + prog.toFixed(5) + ')';
+    for (let i = 0; i < 5; i++) {
+      const target = state.playing ? specTarget[i] : 0;
+      specSmooth[i] += (target - specSmooth[i]) * .54;
+      miniBars[i].style.transform = 'scaleY(' + (.875 + specSmooth[i] * 3.25).toFixed(2) + ')';
+    }
+    if (!expanded) return;
     const dpr = window.devicePixelRatio || 1;
     const w = 366, h = 40;
     const tw = Math.round(w * dpr), th = Math.round(h * dpr);
@@ -967,77 +984,60 @@ sealed class MusicIsland : Form {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    const prog = liveProgress();
-    cProg.style.width = (prog * 100).toFixed(2) + '%';
-
-    for (let i = 0; i < 5; i++) {
-      const target = state.playing ? specTarget[i] : 0;
-      specSmooth[i] += (target - specSmooth[i]) * 0.28;
-      miniBars[i].style.height = (3.5 + specSmooth[i] * 13).toFixed(1) + 'px';
-    }
-
-    if (expanded || lastH > 55) {
-      const bars = 62;
-      const pad = 4;
-      const span = w - pad * 2;
-      const step = span / bars;
-      const barW = 2.2;
-      const cy = h * 0.5;
-      const playX = pad + span * prog;
-
-      const [pr, pg, pb] = state.pRgb;
-      const [cr, cg, cb] = state.cRgb;
-      const grad = ctx.createLinearGradient(pad, cy, w - pad, cy);
-      grad.addColorStop(0, `rgb(${cr},${cg},${cb})`);
-      grad.addColorStop(0.52, `rgb(${Math.round((cr+pr)*0.52)},${Math.round((cg+pg)*0.45)},${Math.round((cb+pb)*0.55)})`);
-      grad.addColorStop(1, `rgb(${pr},${pg},${pb})`);
-
-      ctx.lineCap = 'round';
-      ctx.lineWidth = barW;
-
-      for (let i = 0; i < bars; i++) {
-        const t = i / (bars - 1);
-        const x = pad + (i + 0.5) * step;
-        let amp;
-        if (state.waveform && state.waveform.length > 0) {
-          const idx = Math.min(state.waveform.length - 1, Math.floor(t * state.waveform.length));
-          amp = Math.max(0.14, Math.min(1, Number(state.waveform[idx]) || 0.2));
-        } else {
-          amp = 0.22 + 0.62 * Math.abs(Math.sin(i * 0.38 + 0.7) * Math.cos(i * 0.16));
-        }
-        if (state.playing) {
-          const sIdx = Math.min(4, Math.floor(t * 5));
-          amp = Math.min(1, amp * 0.78 + specSmooth[sIdx] * 0.30);
-        }
-        const bh = 4 + amp * 24;
-        ctx.strokeStyle = x <= playX ? grad : 'rgba(235, 240, 255, 0.22)';
-        ctx.beginPath();
-        ctx.moveTo(x, cy - bh * 0.5);
-        ctx.lineTo(x, cy + bh * 0.5);
-        ctx.stroke();
+    const bars = 62;
+    const pad = 4;
+    const span = w - pad * 2;
+    const step = span / bars;
+    const barW = 2.2;
+    const cy = h * 0.5;
+    const playX = pad + span * prog;
+    const [pr, pg, pb] = state.pRgb;
+    const [cr, cg, cb] = state.cRgb;
+    const grad = ctx.createLinearGradient(pad, cy, w - pad, cy);
+    grad.addColorStop(0, `rgb(${cr},${cg},${cb})`);
+    grad.addColorStop(0.52, `rgb(${Math.round((cr+pr)*0.52)},${Math.round((cg+pg)*0.45)},${Math.round((cb+pb)*0.55)})`);
+    grad.addColorStop(1, `rgb(${pr},${pg},${pb})`);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = barW;
+    for (let i = 0; i < bars; i++) {
+      const t = i / (bars - 1);
+      const x = pad + (i + 0.5) * step;
+      let amp;
+      if (state.waveform && state.waveform.length > 0) {
+        const idx = Math.min(state.waveform.length - 1, Math.floor(t * state.waveform.length));
+        amp = Math.max(0.14, Math.min(1, Number(state.waveform[idx]) || 0.2));
+      } else {
+        amp = 0.22 + 0.62 * Math.abs(Math.sin(i * 0.38 + 0.7) * Math.cos(i * 0.16));
       }
-
-      const glow = ctx.createRadialGradient(playX, cy, 0, playX, cy, 15);
-      glow.addColorStop(0, `rgba(${pr},${pg},${pb},0.55)`);
-      glow.addColorStop(1, `rgba(${pr},${pg},${pb},0)`);
-      ctx.fillStyle = glow;
+      if (state.playing) {
+        const sIdx = Math.min(4, Math.floor(t * 5));
+        amp = Math.min(1, amp * 0.78 + specSmooth[sIdx] * 0.30);
+      }
+      const bh = 4 + amp * 24;
+      ctx.strokeStyle = x <= playX ? grad : 'rgba(235, 240, 255, 0.22)';
       ctx.beginPath();
-      ctx.arc(playX, cy, 15, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.save();
-      ctx.shadowColor = 'rgba(255, 230, 220, 0.92)';
-      ctx.shadowBlur = 8;
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = scrubbing ? 2.4 : 2.0;
-      ctx.beginPath();
-      ctx.moveTo(playX, cy - 16);
-      ctx.lineTo(playX, cy + 16);
+      ctx.moveTo(x, cy - bh * 0.5);
+      ctx.lineTo(x, cy + bh * 0.5);
       ctx.stroke();
-      ctx.restore();
     }
+    const glow = ctx.createRadialGradient(playX, cy, 0, playX, cy, 15);
+    glow.addColorStop(0, `rgba(${pr},${pg},${pb},0.55)`);
+    glow.addColorStop(1, `rgba(${pr},${pg},${pb},0)`);
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(playX, cy, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    ctx.shadowColor = 'rgba(255, 230, 220, 0.92)';
+    ctx.shadowBlur = 8;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = scrubbing ? 2.4 : 2.0;
+    ctx.beginPath();
+    ctx.moveTo(playX, cy - 16);
+    ctx.lineTo(playX, cy + 16);
+    ctx.stroke();
+    ctx.restore();
 
-    requestAnimationFrame(tickFrame);
   }
   requestAnimationFrame(tickFrame);
 
@@ -1055,19 +1055,13 @@ sealed class MusicIsland : Form {
         return;
       }
       if (raw.startsWith('art:')) {
-        const url = raw.slice(4);
-        if (!url) {
-          artImg.classList.remove('loaded');
-          artImg.removeAttribute('src');
-        } else {
-          artImg.onload = () => artImg.classList.add('loaded');
-          artImg.src = url;
-        }
+        changeArtwork(raw.slice(4));
         return;
       }
       if (raw.startsWith('state:')) {
         try {
           const d = JSON.parse(raw.slice(6));
+          document.documentElement.classList.toggle('reduced', Boolean(d.reduced));
           state.title = d.title || 'TeleMusic';
           state.artist = d.artist || 'Sound in Glass';
           state.album = d.album || '';

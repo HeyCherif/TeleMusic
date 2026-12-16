@@ -3,7 +3,7 @@
 import {tr,useUILanguage} from '@/lib/ui-locale';
 import React from 'react';
 import {
-  ArrowDownToLine,
+  Heart, Plus, ListPlus,
   AudioLines,
   BarChart2,
   Disc3,
@@ -16,9 +16,14 @@ import {
   User,
   X,
 } from 'lucide-react';
-import type { NavSection } from '@/lib/types';
+import type {Destination} from './Editorial';
+import type { NavSection, Playlist } from '@/lib/types';
 
 interface SidebarProps {
+  desktop:boolean;
+  playlists:Playlist[];
+  shortcut?:Destination;
+  onShortcut:(section:NavSection,destination:Destination)=>void;
   activeSection: NavSection;
   onSelectSection: (section: NavSection) => void;
   downloadCount: number;
@@ -50,6 +55,7 @@ const SECONDARY_ITEMS: Array<{
 ];
 
 function Sidebar({
+  desktop, playlists, shortcut, onShortcut,
   activeSection,
   onSelectSection,
   downloadCount,
@@ -57,12 +63,50 @@ function Sidebar({
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
- useUILanguage();
+  useUILanguage();
+  const drawer = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const panel = drawer.current;
+    if (!mobileOpen || !panel || document.documentElement.dataset.tmDesktop !== 'true') return;
+    const trigger = document.activeElement;
+    const buttons = () => Array.from(panel.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')).filter(b => b.offsetWidth);
+    const first = buttons()[0];
+    first?.focus({ preventScroll: true });
+    const handleKey = (e: KeyboardEvent) => {
+      if (!panel.offsetWidth) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onCloseMobile();
+        if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
+      } else if (e.key === 'Tab') {
+        const items = buttons();
+        const last = items[items.length - 1];
+        if (document.activeElement === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first)?.focus();
+        }
+      }
+    };
+    const wide = window.matchMedia('(min-width: 1024px)');
+    const reset = () => { if (wide.matches) onCloseMobile(); };
+    wide.addEventListener('change', reset);
+    window.addEventListener('keydown', handleKey, true);
+    return () => {
+      window.removeEventListener('keydown', handleKey, true);
+      wide.removeEventListener('change', reset);
+    };
+  }, [mobileOpen, onCloseMobile]);
   const handleNav = (section: NavSection) => {
     onSelectSection(section);
     onCloseMobile();
   };
 
+  const open = (dest:Destination) => {
+    onShortcut(dest.kind==='favorites'?'library':'playlists',dest);
+    onCloseMobile();
+  };
+  const links = desktop ? [PRIMARY_ITEMS[0],PRIMARY_ITEMS[1],PRIMARY_ITEMS[5],PRIMARY_ITEMS[4],PRIMARY_ITEMS[3]] : PRIMARY_ITEMS;
   const navContent = (
     <aside
       aria-label={tr("Navigation principale")}
@@ -106,10 +150,11 @@ function Sidebar({
         )}
       </div>
 
+      {desktop&&<div className="tm-nav-label">{tr('Ma musique')}</div>}
       {/* Primary Navigation */}
       <nav className="flex flex-col gap-0.5">
-        {PRIMARY_ITEMS.map(({ id, label, icon: Icon }) => {
-          const isActive = activeSection === id;
+        {links.map(({ id, label, icon: Icon }) => {
+          const isActive = activeSection === id && shortcut?.kind!=='favorites';
           return (
             <button
               key={id}
@@ -140,7 +185,22 @@ function Sidebar({
             </button>
           );
         })}
+        {desktop&&<button type="button" className="tm-nav-link" aria-current={shortcut?.kind==='favorites'?'page':undefined} onClick={()=>open({kind:'favorites'})}>
+          <Heart size={18}/>{tr('Favoris')}
+        </button>}
       </nav>
+      {desktop&&<section className="tm-nav-lists">
+        <div className="tm-nav-label">
+          <button type="button" aria-current={activeSection==='playlists'?'page':undefined} onClick={()=>handleNav('playlists')}>{tr('Playlists')}</button>
+          <button type="button" aria-label={tr('Créer une playlist')} onClick={()=>open({kind:'create'})}><Plus size={16}/></button>
+        </div>
+        {playlists.slice(0,3).map(list=><button className="tm-nav-link" key={list.id} type="button"
+          title={list.name} onClick={()=>open({kind:'playlist',id:list.id})}>
+          <ListMusic size={16}/><span className="truncate">{list.name}</span>
+        </button>)}
+        {!playlists.length&&<button type="button" className="tm-nav-link" onClick={()=>open({kind:'create'})}><ListPlus size={16}/>{tr('Créer une playlist')}</button>}
+      </section>}
+
 
       {/* Hairline divider */}
       <div className="my-3.5 mx-2 border-t border-white/[0.08]" />
@@ -213,7 +273,7 @@ function Sidebar({
 
       {/* Mobile slide-over drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div ref={drawer} className="tm-nav-drawer fixed inset-0 z-50 lg:hidden flex">
           <div
             className="fixed inset-0 bg-black/60 backdrop-blur-sm"
             onClick={onCloseMobile}

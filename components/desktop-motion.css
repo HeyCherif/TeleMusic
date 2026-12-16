@@ -3,10 +3,10 @@ html[data-tm-launching=true] :is(.ambient-backdrop,.tm-living-glass,.tm-app) {tr
 
 /* The desktop host sets this marker before the initial React render. */
 html[data-tm-desktop=true] {
-  --tm-swap: 285ms;
+  --tm-swap: 320ms;
   --tm-press: 160ms;
   --tm-glide: cubic-bezier(.22,1,.36,1);
-  --tm-shift: 9px;
+  --tm-shift: 7px;
 }
 html[data-tm-desktop=true][data-tm-motion=soft] {
   --tm-swap: 145ms;
@@ -20,14 +20,15 @@ html[data-tm-desktop=true]::view-transition-group(tm-page) {
   animation-timing-function:var(--tm-glide);
   overflow:clip;
 }
+/* Add complementary alpha inside the isolated page, avoiding a dark midpoint. */
 html[data-tm-desktop=true]::view-transition-image-pair(tm-page) {isolation:isolate}
 html[data-tm-desktop=true]::view-transition-old(tm-page) {
-  animation:tm-page-leave var(--tm-swap) var(--tm-glide) both;
-  mix-blend-mode:normal;
+  animation:tm-page-leave var(--tm-swap) cubic-bezier(.32,0,.24,1) both;
+  mix-blend-mode:plus-lighter;
 }
 html[data-tm-desktop=true]::view-transition-new(tm-page) {
-  animation:tm-page-receive var(--tm-swap) var(--tm-glide) both;
-  mix-blend-mode:normal;
+  animation:tm-page-receive var(--tm-swap) cubic-bezier(.32,0,.24,1) both;
+  mix-blend-mode:plus-lighter;
 }
 @keyframes tm-page-leave {
   from {opacity:1;transform:none}
@@ -84,7 +85,7 @@ html[data-tm-desktop=true][data-tm-launching=true] #tm-native-edge{visibility:hi
   to {opacity:1;transform:none}
 }
 @media(prefers-reduced-motion:no-preference) {
-  html[data-tm-motion=full]:not([data-eco-mode=true]):not([data-tm-player-transition=true]) .tm-track-art-enter {
+  html:not([data-tm-desktop=true])[data-tm-motion=full]:not([data-eco-mode=true]):not([data-tm-player-transition=true]) .tm-track-art-enter {
     animation:tm-track-art-in 320ms var(--tm-glide) both;
   }
   html[data-tm-motion=full]:not([data-eco-mode=true]):not([data-tm-player-transition=true]) .tm-track-meta-enter {

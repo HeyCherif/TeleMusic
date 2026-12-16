@@ -40,7 +40,11 @@ import RecognitionDialog from './RecognitionDialog';
 import {TrackEditor,DuplicateStudio} from './LibraryStudio';
 import type {LibraryEdit} from '@/lib/library-studio';
 
+import {Actions, EmptyState} from './Editorial';
+import {quantity} from '@/lib/editorial';
 interface LibraryViewProps {
+  initialFavorites?:boolean;
+  onFilterChange?:(favorites:boolean)=>void;
   onExplore?:import('@/lib/collection-groups').Explore;
   tracks: Track[];
   lyricsStates?: Record<string,LyricsState>;
@@ -74,6 +78,7 @@ interface LibraryViewProps {
 }
 
 function LibraryView({
+  initialFavorites,onFilterChange,
   tracks,onExplore,
   lyricsStates={},
   onRetryMissingLyrics,metadataSearching,onRetryMetadata,recognitionOnline=false,onConfirmRecognition,onEditTrack,acousticAuto=false,acousticProgress,onAcousticAuto,
@@ -102,7 +107,7 @@ function LibraryView({
   const [editing,setEditing]=useState<Track|null>(null),[duplicates,setDuplicates]=useState(false);
   const deferredQuery=useDeferredValue(query);
   const [requestedPage,setRequestedPage]=useState(1);
-  const [sourceFilter, setSourceFilter] = useState<'all' | 'local' | 'demo' | 'favorites' | 'anime'>('all');
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'local' | 'demo' | 'favorites' | 'anime'>(initialFavorites?'favorites':'all');
   const [sortField, setSortField] = useState<SortField>('addedAt');
   const [sortDir, setSortDir] = useState<SortDirection>('desc');
   const [isDragging, setIsDragging] = useState(false);
@@ -172,7 +177,7 @@ function LibraryView({
 
   return (
     <div
-      className="tm-library flex flex-col gap-5 pb-6 relative min-w-0"
+      data-import={activeTab==="youtube"} className="tm-library flex flex-col gap-5 pb-6 relative min-w-0"
       onDragOver={(e) => {
         e.preventDefault();
         setIsDragging(true);
@@ -227,19 +232,20 @@ function LibraryView({
               {activeTab==="youtube"?tr("Importations"):tr("Bibliothèque")}
             </h1>
             <p className="text-[13px] text-[#8E98A6] mt-1 tabular-nums">
-              {activeTab==="youtube"?tr("Ajouter de la musique et suivre les importations."):<>{stats.total}{tr(" titres · ")}{stats.albums}{tr(" albums · ")}{stats.artists}{tr(" artistes ")}{stats.localCount > 0 ? ` · ${stats.localCount} locaux` : tr(' · Catalogue démo + import local')}</>}
+              {activeTab==='local'&&[quantity(stats.total,'tracks'),quantity(stats.albums,'albums'),quantity(stats.artists,'artists')].join(' · ')}
             </p>
           </div>
         </div>
 
-        {activeTab==="local"&&<div className="relative w-full md:w-[310px]">
+        {activeTab==="local"&&<div className="tm-library-find relative w-full md:w-[310px]">
           <Search className="w-4 h-4 text-[#8E98A6] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             ref={searchInputRef}
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={tr("Rechercher dans ma bibliothèque...")}
+            aria-label={tr("Rechercher dans ma bibliothèque...")}
+            placeholder={tr("Rechercher...")}
             className="w-full h-10 pl-10 pr-16 rounded-xl glass-g1 text-[13.5px] text-[#F4F5F7] placeholder:text-[#8E98A6] focus:outline-none focus:border-white/30"
           />
           <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10.5px] font-mono text-[#8E98A6] bg-white/[0.06] border border-white/[0.08] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
@@ -253,7 +259,7 @@ function LibraryView({
             {(
               [
                 ['all', 'Tous'],
-                ['local', 'Locaux'],
+                ['local', 'Fichiers locaux'],
                 ['favorites', 'Favoris'],
                 ['anime', 'Anime OP / ED'],
                 
@@ -262,7 +268,7 @@ function LibraryView({
               <button
                 key={key}
                 type="button"
-                onClick={() => setSourceFilter(key)}
+                onClick={() => {setSourceFilter(key);onFilterChange?.(key==="favorites")}}
                 className={`px-2.5 py-1.5 rounded-[9px] transition-colors cursor-pointer ${
                   sourceFilter === key
                     ? 'bg-white/[0.13] text-white font-medium'
@@ -274,8 +280,7 @@ function LibraryView({
             ))}
           </div></div><div className="tm-import-buttons"><button type="button" onClick={onNavigateImport} className="glass-button h-9 px-3.5 rounded-xl text-[13px]">{tr("Importations")}</button><button type="button" onClick={()=>fileInputRef.current?.click()} className="glass-button h-9 px-3.5 rounded-xl text-[13px] flex items-center gap-2"><FolderPlus size={16}/>{tr(" Ajouter des fichiers")}</button></div></>:<><div className="tm-import-file-intro"><FolderPlus size={21}/><div><strong>{tr("Fichiers locaux")}</strong><p>{tr("Glisser-déposer ou sélectionner des fichiers audio.")}</p></div></div><div className="tm-import-buttons"><button type="button" onClick={onNavigateLibrary} className="glass-button h-9 px-3.5 rounded-xl text-[13px]">{tr("Ma bibliothèque")}</button><button type="button" onClick={()=>fileInputRef.current?.click()} className="glass-button h-9 px-3.5 rounded-xl text-[13px] flex items-center gap-2"><FolderPlus size={16}/>{tr(" Ajouter des fichiers")}</button></div></>}
       </div>
-      <div className="tm-library-summary tm-acoustic-auto"><label><input type="checkbox" aria-label={tr("Enrichissement acoustique automatique")} checked={acousticAuto} onChange={e=>onAcousticAuto(e.target.checked)}/><span><strong>{tr("Enrichissement acoustique automatique")}</strong><small>{tr("Imports et titres incomplets. Envoi d’une empreinte acoustique à Shazam, une analyse à la fois.")}</small></span></label>{acousticAuto&&<span role="status">{!recognitionOnline?tr("En pause : hors ligne"):acousticProgress?tr("Analyse : ")+acousticProgress:tr("En attente de titres incomplets")}</span>}</div>
-      {activeTab==="local" && stats.localCount>0 && <div className="tm-library-summary"><span>{Object.values(lyricsStates).filter(x=>x==="synced"||x==="plain").length}{tr(" titres avec paroles · ")}{Object.values(lyricsStates).filter(x=>x==="searching"||x==="queued").length}{tr(" en cours")}</span><button type="button" onClick={onRetryMissingLyrics} className="glass-button px-3 py-1.5 rounded-lg text-xs">{tr("Relancer les paroles manquantes")}</button></div>}
+      {activeTab==="youtube"&&<div className="tm-library-summary tm-acoustic-auto"><label><input type="checkbox" aria-label={tr("Identifier les morceaux automatiquement")} checked={acousticAuto} onChange={e=>onAcousticAuto(e.target.checked)}/><span><strong>{tr("Identifier les morceaux automatiquement")}</strong><small>{tr("Imports et titres incomplets. Envoi d’une empreinte acoustique à Shazam, une analyse à la fois.")}</small></span></label>{acousticAuto&&<span role="status">{!recognitionOnline?tr("En pause : hors ligne"):acousticProgress?tr("Analyse : ")+acousticProgress:tr("Aucun morceau à identifier")}</span>}</div>}
       {editing&&<TrackEditor track={editing} onSave={onEditTrack} onClose={()=>setEditing(null)}/>}
       {duplicates&&<DuplicateStudio tracks={tracks} onClose={()=>setDuplicates(false)}/>}
       {recognitionTrack&&<RecognitionDialog track={recognitionTrack} online={recognitionOnline} lyricsState={lyricsStates[recognitionTrack.id]} onConfirm={onConfirmRecognition} onClose={()=>setRecognitionTrack(null)}/>}
@@ -284,7 +289,11 @@ function LibraryView({
           <div className="flex justify-between items-center gap-3 mb-3"><h2 className="font-semibold text-white">{tr("Ajouter à une playlist")}</h2><button type="button" className="glass-button rounded-lg px-3 py-1.5 text-xs" onClick={()=>setPlaylistMenuTrackId(null)}>{tr("Fermer")}</button></div>
           <div className="max-h-64 overflow-y-auto glass-scroll space-y-1">{playlists.length?playlists.map(pl=><button key={pl.id} type="button" className="w-full rounded-xl px-3 py-3 text-left hover:bg-white/10 truncate" onClick={()=>{onAddTrackToPlaylist(playlistMenuTrackId,pl.id);setPlaylistMenuTrackId(null);}}>{pl.name}</button>):<p className="text-sm text-white/65">{tr("Créez d'abord une playlist dans la section Playlists.")}</p>}</div>
         </div></div>}
-      {activeTab==="local"&&stats.localCount>0&&<div className="tm-library-summary tm-intelligence-summary"><span><strong>{tr("Organisation de la bibliothèque")}</strong> · {tracks.filter(t=>t.metadataStatus==="verified").length}/{stats.localCount}{tr(" identifiés")}{metadataSearching?tr(" · Analyse en cours"):""} · {tracks.filter(t=>t.metadataStatus==="review"||t.metadataStatus==="unmatched").length}{tr(" à vérifier")}</span><button type="button" onClick={onRetryMetadata} disabled={Boolean(metadataSearching)} className="glass-button px-3 py-1.5 rounded-lg text-xs disabled:opacity-40">{tr("Actualiser les informations")}</button><button type="button" className="glass-button px-3 py-1.5 rounded-lg text-xs" onClick={()=>setDuplicates(true)}>{tr("Doublons")}</button></div>}
+      {activeTab==='local' && stats.localCount>0 && <details className="tm-maintenance">
+        <summary>{tr('Outils de la bibliothèque')}</summary>
+        <div className="tm-library-summary"><span>{Object.values(lyricsStates).filter(x=>x==="synced"||x==="plain").length}{tr(" titres avec paroles · ")}{Object.values(lyricsStates).filter(x=>x==="searching"||x==="queued").length}{tr(" en cours")}</span><button type="button" onClick={onRetryMissingLyrics} className="glass-button px-3 py-1.5 rounded-lg text-xs">{tr("Relancer les paroles manquantes")}</button></div>
+        <div className="tm-library-summary tm-intelligence-summary"><span><strong>{tr("Organisation de la bibliothèque")}</strong> · {tracks.filter(t=>t.metadataStatus==="verified").length}/{stats.localCount}{tr(" identifiés")}{metadataSearching?tr(" · Analyse en cours"):""} · {tracks.filter(t=>t.metadataStatus==="review"||t.metadataStatus==="unmatched").length}{tr(" à vérifier")}</span><button type="button" onClick={onRetryMetadata} disabled={Boolean(metadataSearching)} className="glass-button px-3 py-1.5 rounded-lg text-xs disabled:opacity-40">{tr("Actualiser les informations")}</button><button type="button" className="glass-button px-3 py-1.5 rounded-lg text-xs" onClick={()=>setDuplicates(true)}>{tr("Doublons")}</button></div>
+      </details>}
       {/* Main 2-Column Split (Planche 03 Solstice Bottom Layout) */}
       <div className={`tm-library-layout ${activeTab==="youtube"?"tm-import-layout":""}`}>
         {/* Left: Track Table */}
@@ -340,26 +349,23 @@ function LibraryView({
                 {visibleTracks.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-12 px-6 text-center">
-                      <p className="text-[14px] text-[#B9C0CA]">{tr("Aucun titre ne correspond à votre filtre. ")}</p>
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="mt-3 glass-button px-4 py-2 rounded-xl text-[13px] text-white inline-flex items-center gap-2 cursor-pointer"
-                      >
-                        <Upload className="w-4 h-4" />
-                        <span>{tr("Importer un fichier audio local")}</span>
-                      </button>
+                      <EmptyState message={tr('Aucun résultat')}>
+                        <button type="button" className="tm-collection-action" onClick={()=>{
+                          setQuery('');setSourceFilter('all');onFilterChange?.(false);
+                        }}>{tr('Effacer les filtres')}</button>
+                      </EmptyState>
                     </td>
                   </tr>
                 ) : (
-                  pageTracks.map((track) => {
+                  pageTracks.map((track,index) => {
                     const isActive = currentTrackId === track.id;
 
                     return (
                       <tr
                         key={track.id}
                         data-tm-track-id={track.id}
-                        className={`tm-track-row group border-b border-white/[0.05] last:border-b-0 transition-colors ${
+                        aria-current={isActive || undefined}
+                        className={`tm-song tm-track-row group border-b border-white/[0.05] last:border-b-0 transition-colors ${
                           isActive
                             ? 'bg-white/[0.085]'
                             : 'hover:bg-white/[0.045]'
@@ -368,6 +374,7 @@ function LibraryView({
                         {/* Titre */}
                         <td className="py-2.5 pl-4 pr-3">
                           <div className="flex items-center gap-3 min-w-0">
+                            <span className="tm-row-index">{String(start+index+1).padStart(2,'0')}</span>
                             <button
                               type="button"
                               onClick={() =>
@@ -413,7 +420,8 @@ function LibraryView({
                                     ? onTogglePlay()
                                     : onPlayTrack(track.id, queueIds)
                                 }
-                                className={`text-[14px] font-medium truncate block text-left max-w-full cursor-pointer ${
+                                title={track.title}
+                                className={`tm-song-title text-[14px] font-medium truncate block text-left max-w-full cursor-pointer ${
                                   isActive
                                     ? 'text-[rgb(var(--accent-r),var(--accent-g),var(--accent-b))]'
                                     : 'text-[#F4F5F7]'
@@ -422,10 +430,10 @@ function LibraryView({
                                 {track.title}
                               </button>
                               <span className="tm-library-inline-artist text-[12px] text-white/65 truncate" title={track.artist}>{onExplore?<><button className="tm-record-link" onClick={e=>onExplore('artists',track,e.currentTarget)}>{track.artist}</button> · <button className="tm-record-link" onClick={e=>onExplore('albums',track,e.currentTarget)}>{track.album}</button></>:track.artist}</span>
-                              <span className="text-[11.5px] text-[#8E98A6] block truncate">
+                              <span className="tm-song-detail text-[11.5px] text-[#8E98A6] block truncate">
                                 {track.source === 'local'
                                   ? `${formatFileSize(track.fileSizeBytes)} · ${lyricsLabels[lyricsStates[track.id]||"queued"]}`
-                                  : tr('Piste de démonstration')}
+                                  : tr('Démo')}
                               </span>
                             </div>
                           </div>
@@ -489,7 +497,7 @@ function LibraryView({
                               className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                                 track.favorite
                                   ? 'text-[rgb(var(--accent-r),var(--accent-g),var(--accent-b))]'
-                                  : 'text-[#8E98A6] opacity-0 group-hover:opacity-100 hover:text-white'
+                                  : 'text-[#8E98A6] tm-library-heart opacity-0 group-hover:opacity-100 hover:text-white'
                               }`}
                             >
                               <Heart
@@ -503,32 +511,14 @@ function LibraryView({
                               {formatDuration(track.durationSec)}
                             </span>
 
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setPlaylistMenuTrackId((prev) =>
-                                  prev === track.id ? null : track.id
-                                )
-                              }
-                              aria-label={(tr("Ajouter ")+String(track.title)+tr(" à une playlist"))}
-                              className="p-1.5 rounded-lg text-[#8E98A6] hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                            </button>
-
-                            {track.source === 'local' && !track.isDemo&&<button type="button" title={tr("Modifier les informations")} aria-label={tr('Modifier ')+track.title} className="p-1.5 rounded-lg text-[#8E98A6] hover:text-white hover:bg-white/10" onClick={()=>setEditing(track)}><Pencil className="w-3.5 h-3.5"/></button>}
-                            {track.source === 'local' && !track.isDemo&&<button type="button" title={tr("Identifier par le son")} aria-label={tr('Identifier par le son ')+track.title} className="p-1.5 rounded-lg text-[#8E98A6] hover:text-white hover:bg-white/10 transition-colors cursor-pointer" onClick={()=>setRecognitionTrack(track)}><AudioLines className="w-3.5 h-3.5"/></button>}
-                            {track.source === 'local' && (
-                              <button
-                                type="button"
-                                onClick={() => onDeleteLocalTrack(track.id)}
-                                aria-label={(tr("Supprimer le fichier local ")+String(track.title)+tr(""))}
-                                className="p-1.5 rounded-lg text-[#8E98A6] hover:text-rose-300 hover:bg-rose-500/15 transition-colors cursor-pointer"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-
+                            <Actions title={track.title} items={[
+                              {label:tr('Ajouter à une playlist'),run:()=>setPlaylistMenuTrackId(track.id)},
+                              ...(track.source==='local'&&!track.isDemo?[
+                                {label:tr('Modifier les informations'),run:()=>setEditing(track)},
+                                {label:tr('Identifier par le son'),run:()=>setRecognitionTrack(track)},
+                                {label:tr('Supprimer le fichier local'),run:()=>onDeleteLocalTrack(track.id),danger:true}
+                              ]:[])
+                            ]}/>
                           </div>
                         </td>
                       </tr>
@@ -538,7 +528,7 @@ function LibraryView({
               </tbody>
             </table>
           </div>
-          {visibleTracks.length>0&&<nav aria-label={tr("Pages de la bibliothèque")} className="tm-library-pages"><span>{start+1}–{end}{tr(" sur ")}{visibleTracks.length}{tr(" titres")}</span><div><button type="button" disabled={page<=1} onClick={()=>{setRequestedPage(page-1);setPlaylistMenuTrackId(null);}}>{tr("Précédent")}</button><span>{page} / {count}</span><button type="button" disabled={page>=count} onClick={()=>{setRequestedPage(page+1);setPlaylistMenuTrackId(null);}}>{tr("Suivant")}</button></div></nav>}
+          {count>1&&<nav aria-label={tr("Pages de la bibliothèque")} className="tm-library-pages"><span>{start+1}–{end}{tr(" sur ")}{quantity(visibleTracks.length,"tracks")}</span><div><button type="button" disabled={page<=1} onClick={()=>{setRequestedPage(page-1);setPlaylistMenuTrackId(null);}}>{tr("Précédent")}</button><span>{page} / {count}</span><button type="button" disabled={page>=count} onClick={()=>{setRequestedPage(page+1);setPlaylistMenuTrackId(null);}}>{tr("Suivant")}</button></div></nav>}
         </div>}
 
         {/* Right Floating Glass Side Panel (Matches Planche 03 Solstice) */}

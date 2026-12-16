@@ -6,7 +6,8 @@ for(const f of required)if(!fs.existsSync(path.join(root,f)))throw Error('Missin
 const walk=(d)=>fs.readdirSync(d,{withFileTypes:true}).flatMap(x=>{const p=path.join(d,x.name);if(x.isSymbolicLink())throw Error('Symlink in package');return x.isDirectory()?walk(p):[p];});
 const files=walk(root);for(const p of files){
  const rel=path.relative(root,p).replaceAll('\\','/');
- if(/(^|\/)(data|profile|__audio|\.git)(\/|$)|\.tmbackup$|\.lnk$|\.woff2?$|\.log$|(^|\/)storage-path\.txt$/i.test(rel))throw Error('Local data in package: '+rel);
+ if(/\.woff2?$/i.test(rel)&&!/^core\/dist-import\/fonts\/[a-f0-9]+-s(?:\.p)?\.woff2$/.test(rel))throw Error('Unexpected font: '+rel);
+ if(/(^|\/)(data|profile|__audio|\.git)(\/|$)|\.tmbackup$|\.lnk$|\.log$|(^|\/)storage-path\.txt$/i.test(rel))throw Error('Local data in package: '+rel);
 }
 const worker=spawnSync(path.join(root,'runtime','node.exe'),[path.join(root,'core','service-worker.cjs')],{cwd:root,input:JSON.stringify({kind:'romaji',method:'POST',body:{lines:['今日は晴れです']}}),encoding:'utf8',timeout:30000,windowsHide:true});
 if(worker.status!==0||JSON.parse(worker.stdout).data?.lines?.[0]!=='kyō wa hare desu')throw Error('Bundled worker failed');

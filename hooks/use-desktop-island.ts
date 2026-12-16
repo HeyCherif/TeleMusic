@@ -84,6 +84,7 @@ export function useDesktopIsland(
           lyric,
           favorite,
           volume,
+          reduced: document.documentElement.dataset.tmMotion !== 'full' || document.documentElement.dataset.ecoMode === 'true',
           primaryHex,
           coolHex,
           playing,
@@ -109,11 +110,11 @@ export function useDesktopIsland(
   useEffect(() => {
     if (!open) return;
     const host = nativeBridge();
-    host?.postMessage('island:art:');
     const url = track?.coverUrl;
-    if (!url) return;
+    if (!url) { host?.postMessage('island:art:'); return; }
     let cancelled = false;
 
+    const clear = () => { if (!cancelled) host?.postMessage('island:art:'); };
     const sendFromImage = (img: HTMLImageElement) => {
       if (cancelled || !img.naturalWidth || !img.naturalHeight) return;
       try {
@@ -137,7 +138,7 @@ export function useDesktopIsland(
           );
           if (!cancelled) host?.postMessage('island:art:' + c.toDataURL('image/png'));
         }
-      } catch {}
+      } catch { clear(); }
     };
 
     const existing = [...document.images].find(
@@ -149,6 +150,7 @@ export function useDesktopIsland(
       const loader = new window.Image();
       loader.crossOrigin = 'anonymous';
       loader.onload = () => sendFromImage(loader);
+      loader.onerror = clear;
       loader.src = url;
     }
 

@@ -5,7 +5,7 @@ import Image from 'next/image';
 import {ChevronLeft,ChevronRight,Download,CheckCircle2,AlertCircle,Clock} from 'lucide-react';
 import {pageWindow} from '@/lib/pagination';
 import type {ImportJob} from '@/lib/types';
-const active=(j:ImportJob)=>j.status==='importing'||j.status==='queued'||j.status==='paused';
+import {isActiveImport as active} from '@/lib/import-status';
 export default function ImportHistory({jobs,onStop,onStopAll}:{jobs:ImportJob[];onStop?:(id:string)=>void;onStopAll?:()=>void}){
  useUILanguage();
  const [filter,setFilter]=useState<'auto'|'active'|'history'|'all'>('auto'),[requested,setRequested]=useState(1),[expanded,setExpanded]=useState<string|null>(null);

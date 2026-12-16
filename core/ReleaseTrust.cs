@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 using System.Reflection;
 
 static class ReleaseTrust {
- public const string Current="1.10.0";
+ public const string Current="1.11.0";
  public static bool Newer(string version){
   Version v;
   return Regex.IsMatch(version,@"^\d{1,5}\.\d{1,5}\.\d{1,5}$") &&

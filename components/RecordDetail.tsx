@@ -10,12 +10,14 @@ import {UNKNOWN_COVER} from '@/lib/services/music-client';
 import ArtistPortraitView from './ArtistPortraitView';
 import './record-detail.css';
 
+import {Actions, SearchField, EmptyState} from './Editorial';
 type Props={
+ addFavorites:(ids:string[])=>void;
  kind:CollectionKind;id:string;hidden:boolean;tracks:Track[];
  onExplore:Explore;back:()=>void;onPlay:(id:string,queue:string[],source?:HTMLElement|null)=>void;
  current:string|null;playing:boolean;online:boolean;favorite:(id:string)=>void;
 };
-export default function RecordDetail({kind,id,hidden,tracks,onExplore,back,onPlay,current,playing,online,favorite}:Props){
+export default function RecordDetail({addFavorites,kind,id,hidden,tracks,onExplore,back,onPlay,current,playing,online,favorite}:Props){
  const lang=useUILanguage();
  const L=(fr:string,en:string,es:string)=>lang==='en'?en:lang==='es'?es:fr;
  const [query,setQuery]=useState('');
@@ -23,6 +25,9 @@ export default function RecordDetail({kind,id,hidden,tracks,onExplore,back,onPla
  const albums=useMemo(()=>{const groups=new Map<string,Track>();for(const t of list){const key=albumKey(t),old=groups.get(key);if(!old||((!old.coverUrl||old.coverUrl===UNKNOWN_COVER)&&t.coverUrl&&t.coverUrl!==UNKNOWN_COVER))groups.set(key,t);}return [...groups.values()];},[list]);
  const artist=kind==='artists';
  const first=list[0];
+ const albumSaved=list.every(t=>t.favorite);
+ const saveLabel=albumSaved?L('Tous les titres sont dans vos favoris','All tracks are in your favorites','Todas las canciones están en favoritos'):
+   L('Ajouter tous les titres aux favoris','Add all tracks to favorites','Añadir todas las canciones a favoritos');
  const title=first?(artist?fakeArtist(first.artist)?L('Artistes non identifiés','Unknown artists','Artistas desconocidos'):first.artist:albumTitle(first)):'';
  const art=list.find(t=>t.coverUrl&&t.coverUrl!==UNKNOWN_COVER)?.coverUrl||UNKNOWN_COVER;
  const visible=query?list.filter(t=>norm([t.title,t.album,t.artist].join(' ')).includes(norm(query))):list;
@@ -53,8 +58,12 @@ export default function RecordDetail({kind,id,hidden,tracks,onExplore,back,onPla
       <span>{count}</span><span>{duration<60?formatDuration(duration):formatTotalListeningTime(duration)}</span>
      </div>
      <div className="tm-record-actions">
-      <button disabled={!visible.length} onClick={e=>play(visible[0],e.currentTarget)}><Play size={16} fill="currentColor"/>{tr('Écouter')}</button>
+      <button className="tm-play-primary" disabled={!visible.length} onClick={e=>play(visible[0],e.currentTarget)}><Play size={16} fill="currentColor"/>{tr('Écouter')}</button>
       {list.length>1&&<button disabled={visible.length<2} onClick={shuffle}><Shuffle size={16}/>{L('Mélanger','Shuffle','Aleatorio')}</button>}
+      {!artist&&<button type="button" disabled={albumSaved} className="tm-record-save" title={saveLabel}
+        aria-label={saveLabel} onClick={()=>addFavorites(list.map(t=>t.id))}>
+        <Heart size={17} fill={albumSaved?'currentColor':'none'}/>
+      </button>}
      </div>
     </div>
    </div>
@@ -64,17 +73,21 @@ export default function RecordDetail({kind,id,hidden,tracks,onExplore,back,onPla
      <strong>{albumTitle(t)}</strong>
     </button>)}</div></>}
    <div className="tm-record-tools"><h2>{tr('Titres')}</h2>
-    <label><Search size={16}/><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={L('Rechercher un titre','Find a track','Buscar canción')} aria-label={tr('Rechercher dans la collection')}/></label>
+    <SearchField value={query} onChange={setQuery} placeholder={L('Rechercher un titre','Find a track','Buscar canción')} label={tr('Rechercher dans la collection')}/>
    </div>
-   {!visible.length&&<p>{L('Aucun résultat','No results','Sin resultados')}</p>}
-   {visible.map((t,i)=><div key={t.id} className="tm-record-row" data-tm-track-id={t.id} data-active={current===t.id}>
+   {!visible.length&&<EmptyState message={tr('Aucun résultat')}/>}
+   {visible.map((t,i)=><div key={t.id} className="tm-record-row tm-song" aria-current={current===t.id || undefined} data-tm-track-id={t.id} data-active={current===t.id}>
     <button className="tm-record-track" aria-label={tr('Lire ')+t.title} onClick={e=>play(t,e.currentTarget)}>
      <span>{current===t.id&&playing?<AudioLines size={17}/>:i+1}</span>
      <span className="tm-track-art"><Image src={t.coverUrl||UNKNOWN_COVER} alt="" width={88} height={88} unoptimized loading="lazy"/></span>
-     <span><strong>{t.title}</strong><small>{artist?albumTitle(t):t.artist}</small></span>
+     <span><strong className="tm-song-title">{t.title}</strong><small>{artist?albumTitle(t):t.artist}</small></span>
      <span>{formatDuration(t.durationSec)}</span>
     </button>
     <button className="tm-record-heart" aria-label={tr('Favoris')+' · '+t.title} aria-pressed={t.favorite} onClick={()=>favorite(t.id)}><Heart size={17} fill={t.favorite?'currentColor':'none'}/></button>
+    <Actions title={t.title} items={[
+      {label:tr('Écouter'),run:el=>play(t,el)},
+      {label:tr(artist?'Albums':'Artistes'),run:el=>onExplore(artist?'albums':'artists',t,el)}
+    ]}/>
    </div>)}
   </>}
  </section>;

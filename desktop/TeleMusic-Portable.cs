@@ -20,7 +20,7 @@ static class Program {
             string key=PortablePaths.MutexKey(data);
             using(var mutex=new System.Threading.Mutex(false,key)){
                 bool owned=false;try{try{owned=mutex.WaitOne(0);}catch(System.Threading.AbandonedMutexException){owned=true;}
-                if(!owned){MessageBox.Show(NativeLocale.T("TeleMusic utilise deja ce dossier."));return;}
+                if(!owned){MessageBox.Show(NativeLocale.T("TeleMusic utilise déjà ce dossier."));return;}
                 PortablePaths.Data=data;Application.Run(new MusicWindow());
                 }finally{if(owned)mutex.ReleaseMutex();}
             }
@@ -188,7 +188,7 @@ partial class MusicWindow : Form {
     [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr hwnd,int id);
     bool fullScreen=false,fullWasMax=false,hotkeys=false; Rectangle fullBounds; ToolStripMenuItem hotkeyMenu;
     void ToggleFullScreen(){
-        if(mini)ToggleMini();
+        if(mini){miniFullScreen=false;ToggleMini();}
         if(!fullScreen){fullWasMax=WindowState==FormWindowState.Maximized;fullBounds=fullWasMax?RestoreBounds:Bounds;var screen=Screen.FromControl(this);WindowState=FormWindowState.Normal;fullScreen=true;Bounds=screen.Bounds;int corner=1;try{DwmSetWindowAttribute(Handle,33,ref corner,4);}catch{}}
         else{fullScreen=false;Bounds=fullBounds;if(fullWasMax)WindowState=FormWindowState.Maximized;int corner=2;try{DwmSetWindowAttribute(Handle,33,ref corner,4);}catch{}}
         PublishState();
@@ -197,7 +197,7 @@ partial class MusicWindow : Form {
         if(hotkeys){ClearHotkeys();return;}
         uint[] keys={0x50,0x25,0x27};int count=0;
         for(int i=0;i<keys.Length;i++){if(!RegisterHotKey(Handle,0x5410+i,0x4003,keys[i]))break;count++;}
-        if(count!=keys.Length){for(int i=0;i<count;i++)UnregisterHotKey(Handle,0x5410+i);MessageBox.Show(this,NativeLocale.T("Un raccourci est deja utilise. Aucun raccourci global active."),"TeleMusic");return;}
+        if(count!=keys.Length){for(int i=0;i<count;i++)UnregisterHotKey(Handle,0x5410+i);MessageBox.Show(this,NativeLocale.T("Un raccourci est déjà utilisé. Aucun raccourci global activé."),"TeleMusic");return;}
         hotkeys=true;if(hotkeyMenu!=null)hotkeyMenu.Checked=true;
     }
     void ClearHotkeys(){if(hotkeys){for(int i=0;i<3;i++)UnregisterHotKey(Handle,0x5410+i);}hotkeys=false;if(hotkeyMenu!=null)hotkeyMenu.Checked=false;}
@@ -211,21 +211,194 @@ partial class MusicWindow : Form {
     void Post(string value){try{if(web.CoreWebView2!=null)web.CoreWebView2.PostWebMessageAsString(value);}catch{}}
     void RestoreWindow(){Show();if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;Activate();PublishState();}
     void HideToTray(){Post("session:flush");Hide();PublishState();}
-    void ToggleMini(){
-        if(fullScreen)ToggleFullScreen();
-        if(!mini){wasMaximized=WindowState==FormWindowState.Maximized;normalBounds=wasMaximized?RestoreBounds:Bounds;WindowState=FormWindowState.Normal;mini=true;MinimumSize=new Size(360,205);MaximumSize=new Size(560,260);Size=new Size(440,235);var area=Screen.FromControl(this).WorkingArea;Location=new Point(area.Right-Width-20,area.Bottom-Height-20);TopMost=true;}
-        else{mini=false;TopMost=false;MaximumSize=Size.Empty;MinimumSize=new Size(800,540);Bounds=normalBounds;if(wasMaximized)WindowState=FormWindowState.Maximized;}
-        PublishState();
+    // WebView2 commits each new viewport asynchronously. Paint the prepared
+    // artwork ourselves during the short interval where the HWND changes size.
+    [DllImport("dwmapi.dll")] static extern int DwmFlush();
+
+    // Prepare the source bitmap once. StretchBlt writes straight to the window
+    // surface, with no per-frame GDI+ image conversion or double-buffer allocation.
+    // Animate a non-activating surface so Windows never presents the
+    // intermediate RestoreBounds of a maximized WebView window.
+    sealed class MiniFrame : Form {
+        protected override bool ShowWithoutActivation {get{return true;}}
+        protected override CreateParams CreateParams {
+            get{
+                var cp=base.CreateParams;
+                cp.ExStyle|=0x08000000|0x80; // WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW
+                return cp;
+            }
+        }
+        [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
+        [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc,IntPtr obj);
+        [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
+        [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr obj);
+        [DllImport("gdi32.dll")] static extern bool StretchBlt(IntPtr dest,int x,int y,int w,int h,IntPtr src,int sx,int sy,int sw,int sh,int mode);
+        readonly int sw,sh;
+        IntPtr dc,bitmap,original;
+        public MiniFrame(Bitmap still){
+            sw=still.Width;sh=still.Height;
+            bitmap=still.GetHbitmap();
+            dc=CreateCompatibleDC(IntPtr.Zero);
+            original=SelectObject(dc,bitmap);
+            SetStyle(ControlStyles.Opaque|ControlStyles.ResizeRedraw|ControlStyles.AllPaintingInWmPaint,true);
+            Text="TeleMusic Motion";
+            AutoScaleMode=AutoScaleMode.None;
+            FormBorderStyle=FormBorderStyle.None;
+            StartPosition=FormStartPosition.Manual;
+            ShowInTaskbar=false;
+            TopMost=true;
+        }
+        protected override void OnPaint(PaintEventArgs e){
+            if(Width==0 || Height==0)return;
+            double scale=Math.Max(Width/(double)sw,Height/(double)sh);
+            int w=(int)Math.Ceiling(sw*scale),h=(int)Math.Ceiling(sh*scale);
+            IntPtr dest=e.Graphics.GetHdc();
+            try{StretchBlt(dest,(int)((Width-w)*.18),(int)((Height-h)*.44),w,h,dc,0,0,sw,sh,0x00CC0020);}
+            finally{e.Graphics.ReleaseHdc(dest);}
+        }
+        protected override void Dispose(bool disposing){
+            if(disposing && dc!=IntPtr.Zero){
+                SelectObject(dc,original);
+                DeleteObject(bitmap);
+                DeleteDC(dc);
+                dc=IntPtr.Zero;
+            }
+            base.Dispose(disposing);
+        }
+    }
+    MiniFrame PrepareMiniFrame(string data){
+        if(String.IsNullOrEmpty(data) || data.Length>750000)return null;
+        try{
+            using(var stream=new MemoryStream(Convert.FromBase64String(data)))
+            using(var bitmap=new Bitmap(stream)){
+                if(bitmap.Width>960 || bitmap.Height>960)return null;
+                return new MiniFrame(bitmap);
+            }
+        }catch(ArgumentException){return null;}
+         catch(FormatException){return null;}
+         catch(ExternalException){return null;}
+    }
+    Rectangle miniBounds;
+    bool miniBusy, miniMoving, miniFullScreen;
+    int miniSequence;
+    string miniAction;
+    async void RequestMini(string action=null){
+        if(miniBusy || closing)return;
+        if(action!=null && !mini){Post(action);return;}
+        miniBusy=true;
+        miniAction=action;
+        int id=++miniSequence;
+        Post("mini:prepare:"+id);
+        // Never strand the player if WebView is suspended or misses a message.
+        await Task.Delay(650);
+        if(!closing && miniBusy && !miniMoving && id==miniSequence)MoveMini(null);
+    }
+    void ToggleMini(){if(!miniBusy){miniBusy=true;MoveMini(null);}}
+    async void MoveMini(string artwork){
+        if(!miniBusy || miniMoving || closing)return;
+        miniMoving=true;
+        bool shrink=!mini;
+        MiniFrame frame=null;
+        bool cloaked=false;
+        try {
+            if(artwork!=null && Visible && SystemInformation.IsMenuAnimationEnabled && !SystemInformation.HighContrast)
+                frame=PrepareMiniFrame(artwork);
+            if(closing)return;
+            if(shrink){
+                miniFullScreen=fullScreen;
+                wasMaximized=fullScreen?fullWasMax:WindowState==FormWindowState.Maximized;
+                normalBounds=fullScreen?fullBounds:(wasMaximized?RestoreBounds:Bounds);
+                if(fullScreen){
+                    fullScreen=false;
+                    int corner=2;
+                    try{DwmSetWindowAttribute(Handle,33,ref corner,4);}catch{}
+                }
+            }else miniBounds=Bounds;
+            var area=Screen.FromControl(this).WorkingArea;
+            if(miniBounds.IsEmpty || !area.Contains(miniBounds))
+                miniBounds=new Rectangle(area.Right-460,area.Bottom-255,440,235);
+            Rectangle start=Bounds;
+            var screen=Screen.FromRectangle(normalBounds);
+            Rectangle end=shrink?miniBounds:(miniFullScreen?screen.Bounds:(wasMaximized?screen.WorkingArea:normalBounds));
+            if(frame!=null){
+                frame.Bounds=start;
+                frame.Show();
+                frame.Refresh();
+                int cloak=1;
+                try{cloaked=DwmSetWindowAttribute(Handle,13,ref cloak,4)==0;}catch(EntryPointNotFoundException){}
+                if(!cloaked){
+                    frame.Dispose();
+                    frame=null;
+                }
+            }
+            if(frame!=null){
+                await Task.Run(()=>DwmFlush());
+                var watch=Stopwatch.StartNew();
+                double elapsed=0,last=0;
+                while(!closing && Visible && WindowState!=FormWindowState.Minimized && elapsed<310){
+                    double now=watch.Elapsed.TotalMilliseconds;
+                    // A missed frame should extend the move slightly, not skip half its path.
+                    elapsed+=Math.Min(25,now-last);
+                    last=now;
+                    if(now>700)break;
+                    double t=Math.Min(1,elapsed/310);
+                    double k=t*t*(3-2*t);
+                    frame.Bounds=new Rectangle((int)Math.Round(start.X+(end.X-start.X)*k),(int)Math.Round(start.Y+(end.Y-start.Y)*k),
+                        (int)Math.Round(start.Width+(end.Width-start.Width)*k),(int)Math.Round(start.Height+(end.Height-start.Height)*k));
+                    frame.Update();
+                    if(t>=1)break;
+                    // Pace to the compositor instead of stacking a timer on top of repaint.
+                    if(await Task.Run(()=>DwmFlush())!=0)await Task.Delay(12);
+                }
+            }
+            if(closing || !Visible || WindowState==FormWindowState.Minimized)return;
+            // Resize Chromium only once the moving surface has settled.
+            MaximumSize=Size.Empty;
+            MinimumSize=new Size(360,205);
+            WindowState=FormWindowState.Normal;
+            if(shrink)TopMost=true;
+            mini=shrink;
+            if(mini){
+                Bounds=end;
+                MaximumSize=new Size(560,260);
+            }else{
+                TopMost=false;
+                MinimumSize=new Size(800,540);
+                if(miniFullScreen){
+                    fullScreen=true;
+                    Bounds=end;
+                    int corner=1;
+                    try{DwmSetWindowAttribute(Handle,33,ref corner,4);}catch{}
+                }else{
+                    Bounds=normalBounds;
+                    if(wasMaximized)WindowState=FormWindowState.Maximized;
+                }
+            }
+            if(frame!=null)await Task.Delay(65);
+        }finally{
+            if(cloaked && IsHandleCreated){
+                int cloak=0;
+                DwmSetWindowAttribute(Handle,13,ref cloak,4);
+            }
+            if(frame!=null)frame.Dispose();
+            miniBusy=miniMoving=false;
+            if(!closing){
+                if(miniAction!=null)Post(miniAction);
+                miniAction=null;
+                PublishState();
+                Post("mini:arrived:"+miniSequence);
+            }
+        }
     }
     void SetupTray(){
-        trayMenu=new ContextMenuStrip();trayMenu.Items.Add(NativeLocale.T("Ouvrir TeleMusic Core"),null,(s,e)=>RestoreWindow());trayPlay=new ToolStripMenuItem(NativeLocale.T("Lecture / Pause"),null,(s,e)=>Post("media:toggle"));trayMenu.Items.Add(trayPlay);trayMenu.Items.Add(NativeLocale.T("PrÃ©cÃ©dent"),null,(s,e)=>Post("media:prev"));trayMenu.Items.Add(NativeLocale.T("Suivant"),null,(s,e)=>Post("media:next"));trayMenu.Items.Add(new ToolStripSeparator());trayMenu.Items.Add(NativeLocale.T("Plein ecran"),null,(s,e)=>{RestoreWindow();ToggleFullScreen();});hotkeyMenu=new ToolStripMenuItem(NativeLocale.T("Raccourcis globaux (Ctrl+Alt+P / fleches)"),null,(s,e)=>ToggleHotkeys());trayMenu.Items.Add(hotkeyMenu);trayMenu.Items.Add(new ToolStripSeparator());trayMenu.Items.Add(NativeLocale.T("Quitter TeleMusic"),null,async(s,e)=>{Post("session:flush");await Task.Delay(150);Close();});
+        trayMenu=new ContextMenuStrip();trayMenu.Items.Add(NativeLocale.T("Ouvrir TeleMusic Core"),null,(s,e)=>RestoreWindow());trayPlay=new ToolStripMenuItem(NativeLocale.T("Lecture / Pause"),null,(s,e)=>Post("media:toggle"));trayMenu.Items.Add(trayPlay);trayMenu.Items.Add(NativeLocale.T("Précédent"),null,(s,e)=>Post("media:prev"));trayMenu.Items.Add(NativeLocale.T("Suivant"),null,(s,e)=>Post("media:next"));trayMenu.Items.Add(new ToolStripSeparator());trayMenu.Items.Add(NativeLocale.T("Plein écran"),null,(s,e)=>{RestoreWindow();ToggleFullScreen();});hotkeyMenu=new ToolStripMenuItem(NativeLocale.T("Raccourcis globaux (Ctrl+Alt+P / flèches)"),null,(s,e)=>ToggleHotkeys());trayMenu.Items.Add(hotkeyMenu);trayMenu.Items.Add(new ToolStripSeparator());trayMenu.Items.Add(NativeLocale.T("Quitter TeleMusic"),null,async(s,e)=>{Post("session:flush");await Task.Delay(150);Close();});
         tray=new NotifyIcon{Icon=Icon??SystemIcons.Application,Text="TeleMusic",ContextMenuStrip=trayMenu,Visible=true};tray.DoubleClick+=(s,e)=>RestoreWindow();
     }
     void UpdateTrayLocale(){
         if(trayMenu==null||trayMenu.Items.Count<9)return;
         trayMenu.Items[0].Text=NativeLocale.T("Ouvrir TeleMusic Core");trayPlay.Text=NativeLocale.T(trayPlaying?"Pause":"Lecture");
-        trayMenu.Items[2].Text=NativeLocale.T("PrÃ©cÃ©dent");trayMenu.Items[3].Text=NativeLocale.T("Suivant");trayMenu.Items[5].Text=NativeLocale.T("Plein ecran");
-        hotkeyMenu.Text=NativeLocale.T("Raccourcis globaux (Ctrl+Alt+P / fleches)");trayMenu.Items[8].Text=NativeLocale.T("Quitter TeleMusic");
+        trayMenu.Items[2].Text=NativeLocale.T("Précédent");trayMenu.Items[3].Text=NativeLocale.T("Suivant");trayMenu.Items[5].Text=NativeLocale.T("Plein écran");
+        hotkeyMenu.Text=NativeLocale.T("Raccourcis globaux (Ctrl+Alt+P / flèches)");trayMenu.Items[8].Text=NativeLocale.T("Quitter TeleMusic");
     }
     bool trayPlaying=false;
     readonly Stopwatch boot=Stopwatch.StartNew();
@@ -256,7 +429,7 @@ partial class MusicWindow : Form {
     protected override void OnHandleCreated(EventArgs e) {
         base.OnHandleCreated(e); try{int dark=1;DwmSetWindowAttribute(Handle,20,ref dark,4);int color=unchecked((int)0xFFFFFFFE);DwmSetWindowAttribute(Handle,34,ref color,4);int corner=2;DwmSetWindowAttribute(Handle,33,ref corner,4);}catch{}
     }
-    void PublishState(){Post(fullScreen?"window:fullscreen:on":"window:fullscreen:off");try{if(web.CoreWebView2!=null){web.CoreWebView2.PostWebMessageAsString(WindowState==FormWindowState.Maximized?"maximized":"restored");web.CoreWebView2.PostWebMessageAsString((!Visible||WindowState==FormWindowState.Minimized)?"visibility:minimized":"visibility:visible");web.CoreWebView2.PostWebMessageAsString(mini?"window:mini:on":"window:mini:off");}}catch{}}
+    void PublishState(){if(miniMoving)return;Post(fullScreen?"window:fullscreen:on":"window:fullscreen:off");try{if(web.CoreWebView2!=null){web.CoreWebView2.PostWebMessageAsString(WindowState==FormWindowState.Maximized?"maximized":"restored");web.CoreWebView2.PostWebMessageAsString((!Visible||WindowState==FormWindowState.Minimized)?"visibility:minimized":"visibility:visible");web.CoreWebView2.PostWebMessageAsString(mini?"window:mini:on":"window:mini:off");}}catch{}}
     void ToggleMax(){if(fullScreen){ToggleFullScreen();return;}MaximizedBounds=Screen.FromControl(this).WorkingArea;WindowState=WindowState==FormWindowState.Maximized?FormWindowState.Normal:FormWindowState.Maximized;PublishState();}
     protected override void WndProc(ref Message m){
         if(m.Msg==0x0312&&hotkeys){int id=m.WParam.ToInt32();if(id>=0x5410&&id<=0x5412){Post(id==0x5410?"media:toggle":id==0x5411?"media:prev":"media:next");return;}}
@@ -314,6 +487,12 @@ partial class MusicWindow : Form {
             web.CoreWebView2.WebMessageReceived+=(s,e)=>{
                 if(closing||e.Source!=address)return;
                 string cmd;try{cmd=e.TryGetWebMessageAsString();}catch{return;}
+                if(miniBusy && cmd.StartsWith("mini:")){
+                    var prefix="mini:move:"+miniSequence+":";
+                    if(cmd.StartsWith(prefix,StringComparison.Ordinal))MoveMini(cmd.Substring(prefix.Length));
+                    else if(cmd=="mini:skip:"+miniSequence)MoveMini(null);
+                    return;
+                }
                 if(cmd=="island:toggle"){ToggleIsland();return;}
                 if(cmd=="island:state"){Post(island!=null&&!island.IsDisposed?"island:on":"island:off");return;}
                 if(cmd.StartsWith("island:update:")){IslandState(cmd.Substring(14));return;}
@@ -340,9 +519,10 @@ partial class MusicWindow : Form {
                         }
                         Mark("ui_ready");PrepareLaunch();if(presenceTimer==null)InitPresence();break;
                     case "window:minimize":WindowState=FormWindowState.Minimized;break;
-                    case "window:maximize":if(!mini)ToggleMax();break;
-                    case "window:mini":ToggleMini();break;
-                    case "window:fullscreen":ToggleFullScreen();break;
+                    case "window:maximize":if(!mini && !miniBusy)ToggleMax();break;
+                    case "window:mini":RequestMini();break;
+                    case "window:immersive":RequestMini("media:immersive");break;
+                    case "window:fullscreen":if(!miniBusy)ToggleFullScreen();break;
                     case "window:tray":HideToTray();break;
                     case "media:state:playing":trayPlaying=true;if(trayPlay!=null)trayPlay.Text=NativeLocale.T("Pause");break;
                     case "media:state:paused":trayPlaying=false;if(trayPlay!=null)trayPlay.Text=NativeLocale.T("Lecture");break;
@@ -361,7 +541,7 @@ partial class MusicWindow : Form {
             web.CoreWebView2.NavigationStarting+=(s,e)=>{Uri u;if(!Uri.TryCreate(e.Uri,UriKind.Absolute,out u)||u.Scheme!="https"||u.Host!="telemusic-core.local"||!u.IsDefaultPort)e.Cancel=true;};
             web.CoreWebView2.NewWindowRequested+=(s,e)=>{e.Handled=true;};
             if(closing)return;
-            splash.SetPhase(NativeLocale.T("Ouverture de la bibliothÃ¨que"));
+            splash.SetPhase(NativeLocale.T("Ouverture de la bibliothèque"));
             web.CoreWebView2.NavigationCompleted+=async(s,e)=>{
                 if(closing||revealed)return;
                 if(!e.IsSuccess){splash.SetError(NativeLocale.T("Impossible d'ouvrir TeleMusic."));Mark("navigation_failed:"+e.WebErrorStatus.ToString());return;}
@@ -370,7 +550,7 @@ partial class MusicWindow : Form {
                 if(!closing&&!revealed){Mark("ui_ready_timeout");Reveal(false);}
             };
             web.CoreWebView2.Navigate(address);
-        }catch(Exception ex){if(!closing&&!revealed){splash.SetError(NativeLocale.T("Demarrage impossible. Voir diagnostic.log."));try{File.AppendAllText(Path.Combine(cache,"diagnostic.log"),DateTime.Now.ToString("s")+" "+ex.ToString()+Environment.NewLine);}catch{}Mark("startup_error");}}
+        }catch(Exception ex){if(!closing&&!revealed){splash.SetError(NativeLocale.T("Démarrage impossible. Voir diagnostic.log."));try{File.AppendAllText(Path.Combine(cache,"diagnostic.log"),DateTime.Now.ToString("s")+" "+ex.ToString()+Environment.NewLine);}catch{}Mark("startup_error");}}
     }
     protected override void OnFormClosed(FormClosedEventArgs e){closing=true;CloseIsland();StopPresence();ClearHotkeys();StopImports();StopServices();if(tray!=null){tray.Visible=false;tray.Dispose();}if(trayMenu!=null)trayMenu.Dispose();base.OnFormClosed(e);}
 }

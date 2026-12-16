@@ -1,102 +1,85 @@
 <div align="center">
 
-<img src="docs/screenshots/player.png" alt="TeleMusic — lecteur immersif Liquid Glass et paroles synchronisées" width="860">
-
 # TeleMusic
 
-**Sound in Glass**
+**Votre musique locale, avec les paroles en rythme et les couleurs de chaque pochette.**
 
-Un lecteur musical local, immersif et pensé pour Windows.  
-Votre musique, vos paroles, votre ambiance.
+Windows 10 / 11 x64 · [1.11.0 · Préversion](https://github.com/HeyCherif/TeleMusic/releases/tag/v1.11.0) · Français · English · Español
 
-![Windows x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-35313F?style=flat-square)
-![Version](https://img.shields.io/badge/preview-1.9.0-AD96BF?style=flat-square)
-![Tests](https://img.shields.io/badge/tests-69%20passing-478A79?style=flat-square)
-![Languages](https://img.shields.io/badge/langues-FR%20%7C%20EN%20%7C%20ES-35313F?style=flat-square)
+**[Installer pour Windows](https://github.com/HeyCherif/TeleMusic/releases/download/v1.11.0/TeleMusic-1.11.0-Setup-x64.exe)**  ·  **[Télécharger le ZIP portable](https://github.com/HeyCherif/TeleMusic/releases/download/v1.11.0/TeleMusic-1.11.0-Portable.zip)**  ·  [SHA-256](https://github.com/HeyCherif/TeleMusic/releases/download/v1.11.0/TeleMusic-1.11.0-SHA256.txt)
 
-[English](README.en.md) · [Fonctionnalités](#fonctionnalités) · [Galerie](#galerie) · [Versions](https://github.com/HeyCherif/TeleMusic/releases) · [Signaler un problème](https://github.com/HeyCherif/TeleMusic/issues)
+[English](README.en.md) · [Notes de version](https://github.com/HeyCherif/TeleMusic/releases/tag/v1.11.0) · [Signaler un problème](https://github.com/HeyCherif/TeleMusic/issues)
+
+<img src="docs/screenshots/home.png" width="100%" alt="Accueil de TeleMusic avec accès direct aux favoris et aux playlists">
 
 </div>
 
-## Une autre façon d'écouter
+## Choisir un morceau
 
-TeleMusic associe une bibliothèque musicale locale à une interface Liquid Glass, avec des fonds qui s'adaptent à vos pochettes, des paroles synchronisées et des scènes musicales réactives. Aucun abonnement ni compte TeleMusic n'est nécessaire pour écouter vos propres fichiers.
+Importez vos fichiers ou explorez le catalogue de démonstration sans créer de compte. **Ctrl + K** ouvre la recherche globale. Dans la bibliothèque, **Ctrl + F** permet de retrouver un titre. Cliquez sur la pochette du lecteur pour ouvrir les paroles.
 
-## Fonctionnalités
-
-| Expérience | Ce que propose TeleMusic |
-| --- | --- |
-| **Liquid Glass** | Cinq ambiances, personnalisation du verre et animations ajustables. |
-| **Lecteur immersif** | Paroles LRC/TTML, synchronisation ligne par ligne ou mot par mot lorsque les données le permettent, romaji selon disponibilité. |
-| **Funk & Phonk** | Visualiseur liquide WebGL, analyse audio adaptative via AudioWorklet sur les moteurs compatibles. |
-| **Anime Cinema** | Association d'une vidéo de générique compatible en arrière-plan, sans remplacer l'audio original. |
-| **Bibliothèque** | Fichiers locaux, playlists, albums, artistes, favoris, édition des métadonnées et détection de doublons. |
-| **Enrichissement** | Recherche de pochettes et paroles, identification acoustique facultative via ShazamIO. |
-| **Audio** | Égaliseur, préchargement, fondu enchaîné, mini-lecteur et commandes multimédias. |
-| **Importations** | Fichiers locaux et contenus YouTube dont vous êtes autorisé à effectuer le téléchargement. |
-| **Langues** | Français, English, Español, modifiables dans les paramètres. |
-
-## Galerie
-
-Captures réelles de l'application Windows, réalisées avec son catalogue de démonstration.
+La version **1.11.0** ajoute des raccourcis vers les favoris et les playlists. Ouvrez un album pour le lire dans l’ordre, le mélanger ou ajouter tous ses titres aux favoris. Le menu **•••** regroupe les actions propres à chaque morceau. Les titres de démonstration ne comptent plus dans vos statistiques.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/library.png" alt="Bibliothèque musicale TeleMusic"><br><strong>Bibliothèque</strong><br>Retrouvez, classez et modifiez vos morceaux.</td>
-<td width="50%"><img src="docs/screenshots/imports.png" alt="Page Importations"><br><strong>Importations</strong><br>Ajoutez des fichiers et suivez vos tâches.</td>
+<td width="50%"><img src="docs/screenshots/library.png" alt="Bibliothèque"><br><strong>Bibliothèque</strong></td>
+<td width="50%"><img src="docs/screenshots/album.png" alt="Fiche album"><br><strong>Fiche album</strong></td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/screenshots/settings.png" alt="Paramètres et ambiances Liquid Glass" width="100%"><br><strong>Votre musique, votre ambiance.</strong><br>Choisissez le thème, les animations et la langue.</td>
+<td width="50%"><img src="docs/screenshots/player.png" alt="Lecteur immersif"><br><strong>Lecteur immersif</strong></td>
+<td width="50%"><img src="docs/screenshots/compact.png" alt="Fenêtre compacte"><br><strong>Fenêtre compacte</strong></td>
 </tr>
 </table>
 
-## Installation Windows
+## Pendant la lecture
 
-**Version de test : 1.9.0.** Windows 10/11 x64 et [Microsoft Edge WebView2 Evergreen](https://developer.microsoft.com/microsoft-edge/webview2/) sont requis.
+- **Paroles** — LRC et TTML, synchronisation par ligne ou par mot selon le fichier. Le romaji est disponible pour les paroles compatibles.
+- **Audio** — Égaliseur, préchargement et fondu enchaîné. Gardez les commandes à portée de main avec le mini-lecteur et la Dynamic Island.
+- **Ambiance** — Cinq thèmes, transparence et animations réglables. Les modes Funk, Phonk et Anime Cinema proposent des visuels adaptés au morceau.
+- **Organisation** — Modifiez les informations d’un titre depuis son menu. Ouvrez *Outils de la bibliothèque* pour rechercher les doublons ou relancer la recherche des paroles.
 
-Deux formats ont été préparés :
+## Installer ou mettre à jour
 
-- **Setup** : installation assistée, choix de langue, raccourcis et désinstallation conservant la bibliothèque.
-- **Portable** : extraction du ZIP puis lancement de `Lancer-TeleMusic.cmd`.
+Prévoyez 1 Go libre et [Microsoft Edge WebView2 Evergreen](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-**Télécharger :** [Setup Windows](https://github.com/HeyCherif/TeleMusic/releases/download/v1.9.0/TeleMusic-1.9.0-Setup-x64.exe) · [Portable ZIP](https://github.com/HeyCherif/TeleMusic/releases/download/v1.9.0/TeleMusic-1.9.0-Portable.zip) · [SHA-256](https://github.com/HeyCherif/TeleMusic/releases/download/v1.9.0/TeleMusic-1.9.0-SHA256.txt).
+| Format | Marche à suivre |
+| --- | --- |
+| Installateur x64 | Lancez le fichier Setup, choisissez la langue puis un nouveau dossier. |
+| Portable | Extrayez tout le ZIP dans un dossier accessible en écriture. Lancez `Lancer-TeleMusic.cmd`. |
 
-Préversion publique non signée ; audit des licences et validation finale en cours. Consultez la [page des versions](https://github.com/HeyCherif/TeleMusic/releases) pour les téléchargements disponibles. Vérifiez les sommes SHA-256 fournies avec les paquets et ne désactivez pas les protections de Windows.
+**Vous utilisez déjà TeleMusic ?** Fermez le lecteur et sauvegardez votre dossier de données, nommé `data` par défaut. Depuis la 1.9.0, installez la nouvelle version séparément puis utilisez `Choisir-le-stockage.cmd` dans le nouveau dossier pour sélectionner votre ancien dossier de données. Cet outil change le dossier utilisé, sans déplacer vos fichiers. N’ouvrez jamais deux instances sur le même profil.
+
+Les versions équipées du module de mise à jour permettent de vérifier les préversions dans **Paramètres → À propos**. Le téléchargement automatique est facultatif. Le redémarrage et l’installation nécessitent votre confirmation.
+
+### Vérifier le téléchargement
+
+Le module intégré vérifie la signature RSA du ZIP. Les exécutables ne sont pas signés avec Authenticode. Pour un téléchargement manuel, exécutez cette commande PowerShell dans le dossier du fichier et comparez le résultat avec le lien SHA-256 en haut de cette page.
+
+```powershell
+Get-FileHash .\TeleMusic-1.11.0-Setup-x64.exe -Algorithm SHA256
+```
+
+## Données et services
+
+Les fichiers audio et la bibliothèque restent sur votre appareil. Les recherches de paroles et de métadonnées utilisent des services externes. Dans *Importations*, l’identification automatique transmet une empreinte acoustique à Shazam via ShazamIO lorsqu’elle est activée. Le partage Discord est facultatif et désactivé par défaut. Importez uniquement les contenus que vous êtes autorisé à télécharger.
 
 ## Développement
 
-Le dépôt contient le frontend React/TypeScript, le moteur audio Web Audio, les workers Node et l'hôte Windows C#/WebView2.
+Sous Windows avec Node.js 24, depuis la racine du dépôt, ces commandes installent les dépendances verrouillées, exécutent les tests et compilent l’interface.
 
-```bash
+```powershell
 npm ci
-npm test
 npm ci --prefix core
-npx --prefix core vite build --config core/vite.import.config.mjs
+npm test
+node core/node_modules/vite/bin/vite.js build --config core/vite.import.config.mjs
 ```
 
-Le build Windows complet nécessite également le SDK WebView2 et les dépendances natives. Les scripts d'empaquetage historiques sont en cours d'actualisation ; ces commandes ne constituent pas encore une procédure de distribution reproductible complète.
+Pour compiler l’application Windows complète, utilisez le ZIP portable [1.9.0](https://github.com/HeyCherif/TeleMusic/releases/tag/v1.9.0) comme base vérifiée. Le script restaure les composants natifs, les polices et les pochettes de démonstration. La signature des mises à jour est réservée à la publication officielle.
 
-## Confidentialité et services
-
-Les fichiers audio et la bibliothèque sont stockés localement. Les recherches de métadonnées et de paroles utilisent des services externes. Lorsque l'identification acoustique est activée, une empreinte est transmise à Shazam via ShazamIO. Le partage d'activité Discord est facultatif et désactivé par défaut. Les fonctionnalités connectées dépendent de la disponibilité des services. N'importez que des contenus dont vous possédez les droits ou l'autorisation.
-
-## Feuille de route
-
-- [x] Lecteur Windows, ambiances Glass et bibliothèque locale
-- [x] Visualiseur adaptatif, Anime Cinema et interface trilingue
-- [x] Installateur et format portable de test
-- [ ] Affinage de l'icône, validation du désinstallateur et de Discord
-- [ ] Audit de distribution, licences et traductions dynamiques
-- [ ] Version Android
-- [ ] Version iOS
+```powershell
+.\core\build-winter.ps1 -BaseZip "$HOME\Downloads\TeleMusic-1.9.0-Portable.zip" -Destination "$PWD\release-1.11.0"
+```
 
 ## Licences et crédits
 
-TeleMusic utilise notamment React, Vite, WebView2, [AMLL](https://github.com/amll-dev/applemusic-like-lyrics) (AGPL-3.0-only), [LRCLIB](https://lrclib.net/), MusicBrainz, ShazamIO, yt-dlp et FFmpeg. Les composants tiers conservent leurs licences respectives. La licence du projet et les obligations de redistribution des binaires doivent encore être finalisées. La visibilité publique du code ne vaut pas autorisation générale de redistribution.
-
-<div align="center">
-
-**TeleMusic · Sound in Glass**  
-Un projet indépendant en développement.
-
-</div>
+TeleMusic s’appuie sur React, Vite, WebView2, [AMLL](https://github.com/amll-dev/applemusic-like-lyrics) (AGPL-3.0-only), [LRCLIB](https://lrclib.net/), MusicBrainz, ShazamIO, yt-dlp et FFmpeg. Consultez les notices du dossier `licenses` du paquet. Les composants tiers conservent leurs licences. La licence du projet et l’audit de redistribution des binaires restent à finaliser.

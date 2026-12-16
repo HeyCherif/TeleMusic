@@ -19,7 +19,7 @@ static class InstallIntegration {
   if(!File.Exists(target)||!File.Exists(uninstall))throw new IOException("Installation components missing.");
   File.WriteAllText(Path.Combine(root,".telemusic-installed"),"TeleMusic installed");
   using(var key=Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TeleMusic")){
-   key.SetValue("DisplayName","TeleMusic");key.SetValue("DisplayVersion","1.10.0");key.SetValue("Publisher","TeleMusic");key.SetValue("InstallLocation",root);key.SetValue("DisplayIcon",target);key.SetValue("UninstallString","\""+uninstall+"\"");key.SetValue("NoModify",1);key.SetValue("NoRepair",1);
+   key.SetValue("DisplayName","TeleMusic");key.SetValue("DisplayVersion","1.11.0");key.SetValue("Publisher","TeleMusic");key.SetValue("InstallLocation",root);key.SetValue("DisplayIcon",target);key.SetValue("UninstallString","\""+uninstall+"\"");key.SetValue("NoModify",1);key.SetValue("NoRepair",1);
   }
   if(start)Shortcut(Environment.GetFolderPath(Environment.SpecialFolder.Programs),target,root);
   if(desktop)Shortcut(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),target,root);

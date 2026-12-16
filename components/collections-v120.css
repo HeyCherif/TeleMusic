@@ -7,6 +7,8 @@
 .tm-collection-action.primary{background:rgba(var(--accent-r),var(--accent-g),var(--accent-b),.19);border-color:rgba(var(--accent-r),var(--accent-g),var(--accent-b),.42)}
 .tm-collection-action:hover,.tm-collection-back:hover{background:#ffffff18}.tm-collection-action:disabled,.tm-collection-row-actions button:disabled{opacity:.35;cursor:default}
 .tm-collection-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 20px;color:#ffffff80;font-size:12px}
+.tm-search-clear{display:grid;place-items:center;width:28px;height:28px;flex-shrink:0;border-radius:50%;color:#ffffffb8;cursor:pointer}
+.tm-search-clear:hover,.tm-search-clear:focus-visible{color:white;background:#ffffff14}
 .tm-collection-toolbar label,.tm-picker-search{display:flex;align-items:center;gap:9px;border:1px solid #ffffff16;background:#ffffff08;border-radius:12px;padding:0 12px;min-width:0}
 .tm-collection-toolbar input,.tm-picker-search input{background:transparent;border:0;outline:none;color:white;width:100%;padding:10px 0;font-size:13px}
 .tm-collection-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:22px 18px}

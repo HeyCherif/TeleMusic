@@ -1,4 +1,4 @@
-export const APP_VERSION='1.10.0';
+export const APP_VERSION='1.11.0';
 export const RELEASES_API='https://api.github.com/repos/HeyCherif/TeleMusic/releases?per_page=30';
 export type UpdateInfo={version:string;name:string;sha256:string;size:number;url:string};
 function version(s:unknown):number[]|null{if(typeof s!=='string'||!/^v?\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(s))return null;return s.replace(/^v/,'').split('.').map(Number);}
